@@ -384,6 +384,10 @@
             <button type="button" class="btn" id="primaryBtn" hidden></button>
             <button type="button" class="btn btn-outline" id="leaveBtn" hidden>Darme de baja</button>
           </div>
+          <button type="button" class="btn btn-outline" id="ownerCancelBtn" hidden
+                  style="margin-top:10px;color:#b42318;border-color:#b42318">
+            Cancelar y borrar de la web
+          </button>
           <button type="button" class="btn btn-secondary" id="saveNickBtn" hidden
                   style="margin-top:10px;background:transparent;color:var(--accent);border:1px solid var(--accent)">
             Guardar nombre en la lista
@@ -843,8 +847,18 @@
       }
     }
 
+    function paintOwnerCancel() {
+      const btn = document.getElementById("ownerCancelBtn");
+      if (!btn) return;
+      const uid = auth && auth.currentUser && auth.currentUser.uid;
+      const isOwner = !!(uid && eventState && eventState.ownerUid === uid);
+      btn.hidden = !isOwner;
+      btn.disabled = busy;
+    }
+
     function renderAction() {
       paintHeaderMeta();
+      paintOwnerCancel();
       const u = auth && auth.currentUser;
       const google = isGoogle(u);
       const open = eventState && eventState.status === "open";
@@ -1078,12 +1092,39 @@
       }
     }
 
-    function formatMovementWhen(ms) {
+    function countsFromSignups(signups) {
+      const list = signups || [];
+      return {
+        joined: list.filter((s) => s.status !== "waitlist").length,
+        waitlist: list.filter((s) => s.status === "waitlist").length,
+      };
+    }
+
+    /** El número de plazas es la lista real. joinedCount del documento se desfasa si dos altas/bajas se pisan. */
+    async function syncCountsFromSignups(signups) {
+      if (!eventState) return;
+      const c = countsFromSignups(signups);
+      const drifted = eventState.joined !== c.joined || eventState.waitlist !== c.waitlist;
+      eventState = { ...eventState, joined: c.joined, waitlist: c.waitlist };
+      fillEvent(eventState);
+      if (!drifted || !(auth && auth.currentUser)) return;
+      try {
+        await updateDoc(doc(db, "open_events", eventId), {
+          joinedCount: c.joined,
+          waitlistCount: c.waitlist,
+        });
+      } catch (e) {
+        console.warn("sync counts", e);
+      }
+    }
+
+    function formatMovementWhen(ms, showMs) {
       if (!ms) return "—";
       const d = new Date(ms);
       const now = new Date();
-      const pad = (n) => String(n).padStart(2, "0");
-      const hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      const pad = (n, w) => String(n).padStart(w || 2, "0");
+      let hm = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+      if (showMs) hm += "." + pad(d.getMilliseconds(), 3);
       const sameDay = (a, b) =>
         a.getFullYear() === b.getFullYear() &&
         a.getMonth() === b.getMonth() &&
@@ -1096,9 +1137,9 @@
       return d.getDate() + " " + months[d.getMonth()] + " " + hm;
     }
 
-    function movementLine(m) {
+    function movementLine(m, showMs) {
       const name = (m.displayName || "Alguien").trim() || "Alguien";
-      const when = formatMovementWhen(m.atEpochMs);
+      const when = formatMovementWhen(m.atEpochMs, showMs);
       const action = m.action || "joined";
       if (action === "left") return name + " se bajó · " + when;
       if (action === "waitlist") return name + " entró en reserva · " + when;
@@ -1118,9 +1159,15 @@
         return;
       }
       empty.hidden = true;
+      const perSecond = {};
+      list.forEach((m) => {
+        const key = Math.floor((m.atEpochMs || 0) / 1000);
+        perSecond[key] = (perSecond[key] || 0) + 1;
+      });
       list.forEach((m) => {
         const li = document.createElement("li");
-        li.textContent = movementLine(m);
+        const tied = perSecond[Math.floor((m.atEpochMs || 0) / 1000)] >= 2;
+        li.textContent = movementLine(m, tied);
         ul.appendChild(li);
       });
     }
@@ -1158,6 +1205,7 @@
 
     async function refreshMineAndRoster() {
       const signups = await loadSignups();
+      await syncCountsFromSignups(signups);
       renderRoster(signups);
       renderMovements(await loadMovements());
       const u = auth && auth.currentUser;
@@ -1213,12 +1261,13 @@
           window.__mineDisplayName = already.displayName || "";
           window.__mineJoinedAt = already.joinedAtEpochMs || Date.now();
           eventState = fresh;
-          fillEvent(eventState);
+          await syncCountsFromSignups(signups);
           renderRoster(signups);
           renderAction();
           return;
         }
-        const status = fresh.joined < fresh.capacity ? "confirmed" : "waitlist";
+        const taken = countsFromSignups(signups);
+        const status = taken.joined < fresh.capacity ? "confirmed" : "waitlist";
         await setDoc(doc(db, "open_events", eventId, "signups", u.uid), {
           uid: u.uid,
           displayName: name,
@@ -1226,16 +1275,11 @@
           status,
           joinedAtEpochMs: Date.now(),
         });
-        const joinedCount = fresh.joined + (status === "confirmed" ? 1 : 0);
-        const waitlistCount = fresh.waitlist + (status === "waitlist" ? 1 : 0);
-        await updateDoc(doc(db, "open_events", eventId), { joinedCount, waitlistCount });
         await recordMovement({
           uid: u.uid,
           displayName: name,
           action: status === "waitlist" ? "waitlist" : "joined",
         });
-        eventState = { ...fresh, joined: joinedCount, waitlist: waitlistCount };
-        fillEvent(eventState);
         myStatus = status;
         window.__mineUid = u.uid;
         window.__mineDisplayName = name;
@@ -1383,7 +1427,48 @@
       renderAction();
       await loginGoogle();
     });
+    async function cancelEventAsOwner() {
+      const u = auth && auth.currentUser;
+      if (!u || !eventState || busy) return;
+      if (eventState.ownerUid !== u.uid) {
+        showMsg("Solo el creador puede borrar este evento.", true);
+        return;
+      }
+      if (!confirm(
+        "¿Cancelar y borrar este evento de la web?\n\n" +
+        "Se eliminan las inscripciones y, si lo publicaste vos, el resultado en vivo. No se puede deshacer."
+      )) return;
+      busy = true;
+      const btn = document.getElementById("ownerCancelBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const signups = await loadSignups();
+        const batch = writeBatch(db);
+        signups.forEach((s) => {
+          batch.delete(doc(db, "open_events", eventId, "signups", s.id));
+        });
+        batch.delete(doc(db, "open_events", eventId));
+        await batch.commit();
+        const localId = (eventState.localEventoId || "").trim();
+        if (localId) {
+          try {
+            const rs = await getDoc(doc(db, "event_results", localId));
+            if (rs.exists()) await deleteDoc(doc(db, "event_results", localId));
+          } catch (re) {
+            console.warn("result delete", re);
+          }
+        }
+        location.href = "../eventos/";
+      } catch (e) {
+        console.error(e);
+        showMsg(e.message || "No se pudo borrar. Entrá con la misma cuenta de Google con la que lo creaste.", true);
+        busy = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
     leaveBtn.addEventListener("click", leaveEvent);
+    document.getElementById("ownerCancelBtn").addEventListener("click", cancelEventAsOwner);
     saveNickBtn.addEventListener("click", saveNickOnList);
     document.getElementById("shareBtn").addEventListener("click", () => {
       if (!eventState || eventState.status !== "open") return;

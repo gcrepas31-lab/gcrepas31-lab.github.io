@@ -695,20 +695,32 @@
         "</div>" +
         (alerts ? "<div>" + alerts + "</div>" : "");
       wrap.appendChild(a);
-      if (opts.canLeave) {
+      const uid = auth && auth.currentUser && auth.currentUser.uid;
+      const isOwner = !!(uid && ev.ownerUid === uid);
+      if (opts.canLeave || isOwner) {
         const actions = document.createElement("div");
         actions.className = "card-actions";
         const open = document.createElement("a");
         open.className = "btn-sm";
         open.href = hrefWithReturn("../e/?id=" + encodeURIComponent(ev.id));
         open.textContent = "Ver";
-        const leave = document.createElement("button");
-        leave.type = "button";
-        leave.className = "btn-sm danger";
-        leave.textContent = "Borrarme";
-        leave.addEventListener("click", () => leaveEvent(ev.id, leave));
         actions.appendChild(open);
-        actions.appendChild(leave);
+        if (opts.canLeave) {
+          const leave = document.createElement("button");
+          leave.type = "button";
+          leave.className = "btn-sm danger";
+          leave.textContent = "Borrarme";
+          leave.addEventListener("click", () => leaveEvent(ev.id, leave));
+          actions.appendChild(leave);
+        }
+        if (isOwner && (ev.status || "open") === "open") {
+          const cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.className = "btn-sm danger";
+          cancel.textContent = "Cancelar evento";
+          cancel.addEventListener("click", () => cancelOpenEvent(ev, cancel));
+          actions.appendChild(cancel);
+        }
         wrap.appendChild(actions);
       }
       return wrap;
@@ -1077,7 +1089,102 @@
           : "") +
         (top ? '<p class="meta">' + top + "</p>" : "");
       wrap.appendChild(a);
+      const uid = auth && auth.currentUser && auth.currentUser.uid;
+      if (uid && ev.publisherUid === uid) {
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn-sm danger";
+        remove.textContent = live ? "Quitar en vivo" : "Borrar resultado";
+        remove.addEventListener("click", () => removePublishedResult(ev, remove));
+        actions.appendChild(remove);
+        wrap.appendChild(actions);
+      }
       return wrap;
+    }
+
+    async function reconcileOpenCounts(list) {
+      if (!(auth && auth.currentUser)) return list;
+      const out = [];
+      for (const ev of list) {
+        try {
+          const snap = await getDocs(collection(db, "open_events", ev.id, "signups"));
+          let joined = 0;
+          let wait = 0;
+          snap.forEach((d) => {
+            if ((d.data() || {}).status === "waitlist") wait += 1;
+            else joined += 1;
+          });
+          if ((ev.joinedCount || 0) !== joined || (ev.waitlistCount || 0) !== wait) {
+            try {
+              await updateDoc(doc(db, "open_events", ev.id), {
+                joinedCount: joined,
+                waitlistCount: wait,
+              });
+            } catch (e) {
+              console.warn("reconcile", ev.id, e);
+            }
+            out.push({ ...ev, joinedCount: joined, waitlistCount: wait });
+          } else {
+            out.push(ev);
+          }
+        } catch (e) {
+          console.warn("reconcile read", ev.id, e);
+          out.push(ev);
+        }
+      }
+      return out;
+    }
+
+    async function cancelOpenEvent(ev, btn) {
+      const u = auth && auth.currentUser;
+      if (!u || !ev || ev.ownerUid !== u.uid) return;
+      if (!confirm(
+        "¿Cancelar \"" + (ev.title || "este evento") + "\"?\n\n" +
+        "Se borra de la web, con sus inscripciones. Si publicaste el resultado, también se quita."
+      )) return;
+      btn.disabled = true;
+      try {
+        const signups = await getDocs(collection(db, "open_events", ev.id, "signups"));
+        const ops = [];
+        signups.forEach((s) => ops.push(deleteDoc(s.ref)));
+        await Promise.all(ops);
+        await deleteDoc(doc(db, "open_events", ev.id));
+        const localId = (ev.localEventoId || "").trim();
+        if (localId) {
+          try {
+            const rs = await getDoc(doc(db, "event_results", localId));
+            if (rs.exists()) await deleteDoc(doc(db, "event_results", localId));
+          } catch (re) {
+            console.warn("result delete", re);
+          }
+        }
+        await refresh();
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "No se pudo cancelar. Entrá con la cuenta con la que lo creaste.");
+        btn.disabled = false;
+      }
+    }
+
+    async function removePublishedResult(ev, btn) {
+      const u = auth && auth.currentUser;
+      if (!u || !ev || ev.publisherUid !== u.uid) return;
+      const live = isLiveResult(ev);
+      if (!confirm(live
+        ? "¿Quitar este resultado en vivo de la web?"
+        : "¿Borrar este resultado publicado?"
+      )) return;
+      btn.disabled = true;
+      try {
+        await deleteDoc(doc(db, "event_results", ev.id));
+        await refresh();
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "No se pudo borrar el resultado.");
+        btn.disabled = false;
+      }
     }
 
     function indexLinkFromError(msg) {
@@ -1226,6 +1333,11 @@
           }
           if (!stillCurrent(seq, expectedTab)) return;
           paintOpenList(list, leagueMap, joinedIds);
+          const fixed = await reconcileOpenCounts(list);
+          if (!stillCurrent(seq, expectedTab)) return;
+          if (fixed.some((ev, i) => ev.joinedCount !== list[i].joinedCount || ev.waitlistCount !== list[i].waitlistCount)) {
+            paintOpenList(fixed, leagueMap, joinedIds);
+          }
         } else if (expectedTab === "mine") {
           const [items, leagueMap] = await Promise.all([
             mineOpen(await loadMine(auth.currentUser.uid)),
