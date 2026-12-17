@@ -128,7 +128,8 @@
       color: var(--danger, #b42318); cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
     }
-    .card-wrap > .icon-trash { position: absolute; top: 10px; right: 10px; z-index: 2; }
+    .card-wrap > .icon-trash { position: absolute; top: 12px; right: 10px; z-index: 2; }
+    .card-wrap:has(> .icon-trash) .card-link { padding-right: 42px; }
     .icon-trash svg { width: 16px; height: 16px; display: block; }
     .icon-trash:disabled { opacity: .45; cursor: not-allowed; }
     .card-wrap.joined {
