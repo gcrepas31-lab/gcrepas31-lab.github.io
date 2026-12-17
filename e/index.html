@@ -140,6 +140,14 @@
       justify-content: space-between; gap: 12px;
       margin-top: 16px;
     }
+    .icon-trash {
+      width: 36px; height: 36px; border-radius: 999px; padding: 0;
+      border: 1px solid var(--danger, #b42318); background: transparent;
+      color: var(--danger, #b42318); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-trash svg { width: 18px; height: 18px; display: block; }
+    .icon-trash:disabled { opacity: .45; cursor: not-allowed; }
     #spots {
       display: inline-block; margin: 0;
       font-weight: 700; color: var(--text); font-size: .95rem;
@@ -356,6 +364,10 @@
         <div class="spots-row">
           <p class="meta" id="spots"></p>
           <span id="ownerBadge" hidden>Creador</span>
+          <button type="button" class="icon-trash" id="ownerCancelBtn" hidden
+                  aria-label="Borrar evento de la web" title="Borrar evento de la web">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          </button>
         </div>
         <p class="meta" id="min"></p>
         <p class="meta" id="closes"></p>
@@ -384,10 +396,6 @@
             <button type="button" class="btn" id="primaryBtn" hidden></button>
             <button type="button" class="btn btn-outline" id="leaveBtn" hidden>Darme de baja</button>
           </div>
-          <button type="button" class="btn btn-outline" id="ownerCancelBtn" hidden
-                  style="margin-top:10px;color:#b42318;border-color:#b42318">
-            Cancelar y borrar de la web
-          </button>
           <button type="button" class="btn btn-secondary" id="saveNickBtn" hidden
                   style="margin-top:10px;background:transparent;color:var(--accent);border:1px solid var(--accent)">
             Guardar nombre en la lista

@@ -117,10 +117,20 @@
     .tab.active .tab-count.dot { background: rgba(0,0,0,.35); }
 
     .card-wrap {
+      position: relative;
       background: var(--card); border-radius: 16px; padding: 14px 16px;
       margin-bottom: 10px; border: 1px solid rgba(127,127,127,.12);
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
+    .icon-trash {
+      width: 34px; height: 34px; border-radius: 999px; padding: 0;
+      border: 1px solid var(--danger, #b42318); background: var(--card, #0b1f2e);
+      color: var(--danger, #b42318); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .card-wrap > .icon-trash { position: absolute; top: 10px; right: 10px; z-index: 2; }
+    .icon-trash svg { width: 16px; height: 16px; display: block; }
+    .icon-trash:disabled { opacity: .45; cursor: not-allowed; }
     .card-wrap.joined {
       border-color: rgba(126, 217, 87, .55);
       box-shadow: 0 0 0 1px rgba(126, 217, 87, .2), 0 10px 28px rgba(0,0,0,.18);
@@ -697,33 +707,41 @@
       wrap.appendChild(a);
       const uid = auth && auth.currentUser && auth.currentUser.uid;
       const isOwner = !!(uid && ev.ownerUid === uid);
-      if (opts.canLeave || isOwner) {
+      if (isOwner && (ev.status || "open") === "open") {
+        wrap.appendChild(trashButton("Borrar evento de la web", (btn) => cancelOpenEvent(ev, btn)));
+      }
+      if (opts.canLeave) {
         const actions = document.createElement("div");
         actions.className = "card-actions";
         const open = document.createElement("a");
         open.className = "btn-sm";
         open.href = hrefWithReturn("../e/?id=" + encodeURIComponent(ev.id));
         open.textContent = "Ver";
+        const leave = document.createElement("button");
+        leave.type = "button";
+        leave.className = "btn-sm danger";
+        leave.textContent = "Borrarme";
+        leave.addEventListener("click", () => leaveEvent(ev.id, leave));
         actions.appendChild(open);
-        if (opts.canLeave) {
-          const leave = document.createElement("button");
-          leave.type = "button";
-          leave.className = "btn-sm danger";
-          leave.textContent = "Borrarme";
-          leave.addEventListener("click", () => leaveEvent(ev.id, leave));
-          actions.appendChild(leave);
-        }
-        if (isOwner && (ev.status || "open") === "open") {
-          const cancel = document.createElement("button");
-          cancel.type = "button";
-          cancel.className = "btn-sm danger";
-          cancel.textContent = "Cancelar evento";
-          cancel.addEventListener("click", () => cancelOpenEvent(ev, cancel));
-          actions.appendChild(cancel);
-        }
+        actions.appendChild(leave);
         wrap.appendChild(actions);
       }
       return wrap;
+    }
+
+    function trashButton(label, onClick) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "icon-trash";
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick(btn);
+      });
+      return btn;
     }
 
     async function loadLeagueNameMap() {
@@ -1091,15 +1109,10 @@
       wrap.appendChild(a);
       const uid = auth && auth.currentUser && auth.currentUser.uid;
       if (uid && ev.publisherUid === uid) {
-        const actions = document.createElement("div");
-        actions.className = "card-actions";
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "btn-sm danger";
-        remove.textContent = live ? "Quitar en vivo" : "Borrar resultado";
-        remove.addEventListener("click", () => removePublishedResult(ev, remove));
-        actions.appendChild(remove);
-        wrap.appendChild(actions);
+        wrap.appendChild(trashButton(
+          live ? "Quitar de en vivo" : "Borrar resultado de la web",
+          (btn) => removePublishedResult(ev, btn),
+        ));
       }
       return wrap;
     }
