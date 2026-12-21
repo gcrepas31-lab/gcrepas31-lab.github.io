@@ -461,7 +461,7 @@
     import { signInWithGoogleId } from "../js/googleAuth.js";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
-    import { afterSignupPush, notifyEventActivity } from "../js/pushEnqueue.js?v=2";
+    import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=3";
     import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=2";
 
     applySavedTheme();
@@ -1316,7 +1316,8 @@
           title: fresh.title,
           ownerUid: fresh.ownerUid,
           serieId: fresh.serieId,
-        }, name, status).catch((pe) => console.warn("push after signup", pe));
+        }, name, status, status === "confirmed" && (taken.joined + 1) >= fresh.capacity)
+          .catch((pe) => console.warn("push after signup", pe));
         askEventNotifications();
       } catch (e) {
         console.error(e);
@@ -1450,6 +1451,11 @@
           signupUid,
           eventState && eventState.ownerUid,
         ]).catch((pe) => console.warn("push after leave", pe));
+        notifyOrganizerLeave(db, u.uid, {
+          id: eventId,
+          title: (eventState && eventState.title) || "Evento",
+          ownerUid: eventState && eventState.ownerUid,
+        }, leftName).catch((pe) => console.warn("push organizer leave", pe));
       } catch (e) {
         console.error(e);
         showMsg(e.message || "No se pudo borrar.", true);
