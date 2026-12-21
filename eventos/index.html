@@ -82,6 +82,15 @@
       margin: 2px 0 0; color: var(--muted); font-size: .8rem;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .notify-pref-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid var(--line);
+    }
+    .notify-pref-row:last-child { border-bottom: none; }
+    .notify-pref-row span {
+      flex: 1; font-size: .88rem; color: var(--text); line-height: 1.35;
+    }
+    .notify-pref-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
     .profile .actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .linkish {
       background: none; border: none; color: var(--muted); cursor: pointer;
@@ -362,6 +371,14 @@
           <option value="dark">Oscuro</option>
           <option value="light">Claro</option>
         </select>
+        <h3 style="margin:18px 0 8px;font-size:1rem">Avisos</h3>
+        <p class="lead" style="margin-top:0;font-size:.85rem">
+          Solo para eventos y ligas en los que estás apuntado. En la app también podés silenciar un evento.
+        </p>
+        <div id="notifPrefsList"></div>
+        <p class="meta" style="font-size:.78rem;margin-top:8px">
+          Los avisos al teléfono requieren la app FixtureGo con notificaciones permitidas. En el navegador solo se guardan las preferencias.
+        </p>
         <p class="meta" id="datosEmail" style="margin-top:12px"></p>
         <button type="button" class="btn btn-secondary" id="switchFromDatos">Cambiar cuenta Google</button>
       </div>
@@ -385,6 +402,9 @@
       loadRemoteProfile, saveRemoteProfile,
     } from "../js/profile.js";
     import { signInWithGoogleId } from "../js/googleAuth.js";
+    import {
+      PREF_KEYS, PREF_LABELS, loadNotificationPrefs, saveNotificationPrefs,
+    } from "../js/pushPrefs.js";
     import { modalityLabelForEvent, tipoFixtureLabel } from "../js/eventLabels.js";
     import { hrefWithReturn } from "../js/navBack.js?v=3";
 
@@ -490,6 +510,43 @@
       document.getElementById("datosEmail").textContent = "Cuenta: " + (u.email || "—");
       document.getElementById("themeSelect").value = getTheme();
       renderNickDatosUI();
+      renderNotifPrefs();
+    }
+
+    async function renderNotifPrefs() {
+      const list = document.getElementById("notifPrefsList");
+      const u = auth && auth.currentUser;
+      if (!list) return;
+      if (!u || !db) {
+        list.innerHTML = "";
+        return;
+      }
+      const prefs = await loadNotificationPrefs(db, u.uid, { getDoc, doc });
+      list.innerHTML = "";
+      for (const key of PREF_KEYS) {
+        const row = document.createElement("label");
+        row.className = "notify-pref-row";
+        const span = document.createElement("span");
+        span.textContent = PREF_LABELS[key] || key;
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = prefs[key] !== false;
+        cb.addEventListener("change", async () => {
+          prefs[key] = cb.checked;
+          try {
+            await saveNotificationPrefs(db, u.uid, prefs, { setDoc, doc });
+            toast("Preferencias guardadas");
+          } catch (e) {
+            console.error(e);
+            cb.checked = !cb.checked;
+            prefs[key] = cb.checked;
+            toast("No se pudieron guardar los avisos");
+          }
+        });
+        row.appendChild(span);
+        row.appendChild(cb);
+        list.appendChild(row);
+      }
     }
 
     async function syncProfileForUser(u) {

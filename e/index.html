@@ -453,8 +453,7 @@
     import { signInWithGoogleId } from "../js/googleAuth.js";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
-    // Push opt-in desactivado (sin Blaze). No importar pushSubs aquí:
-    // un JS viejo en caché rompía todo el módulo y dejaba "Cargando evento…".
+    import { afterSignupPush } from "../js/pushEnqueue.js";
 
     applySavedTheme();
     applyBackButton(document.querySelector(".back-btn"), {
@@ -1292,6 +1291,16 @@
         window.__mineUid = u.uid;
         window.__mineDisplayName = name;
         await refreshMineAndRoster();
+        try {
+          await afterSignupPush(db, u.uid, {
+            id: eventId,
+            title: fresh.title,
+            ownerUid: fresh.ownerUid,
+            serieId: fresh.serieId,
+          }, name, status);
+        } catch (pe) {
+          console.warn("push after signup", pe);
+        }
         showMsg(status === "waitlist" ? "Quedaste en reserva." : "¡Listo, estás inscripto!", false);
       } catch (e) {
         console.error(e);

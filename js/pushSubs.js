@@ -6,7 +6,7 @@ export const SUB_LEAGUE = "league";
  * Off mientras no haya plan Blaze / Functions para enviar push.
  * Poner en true cuando se reactive el envío.
  */
-export const PUSH_OPT_IN_UI = false;
+export const PUSH_OPT_IN_UI = true;
 
 function subDocId(type, targetId) {
   return type + "_" + targetId;
