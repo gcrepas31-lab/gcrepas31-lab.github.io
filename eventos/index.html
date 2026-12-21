@@ -46,7 +46,14 @@
       font-family: "Segoe UI", system-ui, sans-serif;
       background: radial-gradient(1100px 520px at 15% -15%, var(--bg2), var(--bg));
       color: var(--text);
-      padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+      padding: 24px 16px 40px;
+    }
+    @media (max-width: 700px) {
+      body {
+        padding-top: max(76px, calc(20px + constant(safe-area-inset-top)));
+        padding-top: max(76px, calc(20px + env(safe-area-inset-top, 0px)));
+        padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+      }
     }
     .wrap { max-width: 480px; margin: 0 auto; }
     [hidden] { display: none !important; }
