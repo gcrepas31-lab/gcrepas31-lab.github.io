@@ -2,12 +2,17 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FixtureGo" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Inscripción · FixtureGo</title>
   <meta name="description" content="Inscribite a un evento abierto en FixtureGo Padel." />
   <link rel="icon" href="../logo-fixturego.jpg" type="image/jpeg" />
   <link rel="apple-touch-icon" href="../logo-fixturego.jpg" />
+  <link rel="manifest" href="../manifest.webmanifest" />
   <style>
     :root, [data-theme="dark"] {
       --bg: #0b1f2e;
@@ -321,7 +326,7 @@
     .msg.err { color: var(--danger); }
     .loading { text-align: center; color: var(--muted); padding: 40px 12px; }
   </style>
-  <script src="./firebase-config.js"></script>
+  <script src="./firebase-config.js?v=2"></script>
 </head>
 <body>
   <div class="wrap">
@@ -403,7 +408,7 @@
           <p class="msg" id="msg" hidden></p>
           <div id="notifyAsk" hidden style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px">
             <p style="margin:0 0 8px;font-weight:700">¿Querés avisos de este evento?</p>
-            <p class="sub" style="margin:0 0 10px">Ya estás anotado. Podemos avisarte cuando alguien se anote, se borre o cambie el evento. Después lo podés silenciar en Mis datos.</p>
+            <p class="sub" id="notifyAskText" style="margin:0 0 10px">Ya estás anotado. Podemos avisarte cuando alguien se anote, se borre o cambie el evento. Después lo podés silenciar en Mis datos.</p>
             <div class="action-row">
               <button type="button" class="btn" id="notifyYesBtn">Sí, avisame</button>
               <button type="button" class="btn btn-outline" id="notifyNoBtn">Ahora no</button>
@@ -462,6 +467,7 @@
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
     import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=3";
+    import { enableWebPush, pushState, pushStateText, syncWebPushIfAllowed } from "../js/webPush.js?v=1";
     import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=2";
 
     applySavedTheme();
@@ -535,6 +541,7 @@
 
     let auth = null;
     let db = null;
+    let fbApp = null;
     let eventState = null;
     let resultState = null; // event_results preview si el evento ya se jugó
     let myStatus = null; // null | confirmed | waitlist
@@ -571,8 +578,15 @@
         navigator.userAgent || "",
       );
     }
-    function askEventNotifications() {
+    async function askEventNotifications() {
       const box = document.getElementById("notifyAsk");
+      const text = document.getElementById("notifyAskText");
+      if (text) {
+        const state = await pushState();
+        text.textContent = state === "granted"
+          ? "Ya estás anotado. Este teléfono puede recibir avisos de este evento. Después lo podés silenciar en Mis datos."
+          : pushStateText(state);
+      }
       if (box) box.hidden = false;
     }
 
@@ -1525,8 +1539,10 @@
         const prefs = await loadNotificationPrefs(db, u.uid, { getDoc, doc });
         prefs.event_activity = true;
         await saveNotificationPrefs(db, u.uid, prefs, { setDoc, doc });
+        if (fbApp) await enableWebPush(fbApp, db, u.uid);
       } catch (e) {
         console.warn("notify yes", e);
+        showMsg(e.message || "No se pudieron activar los avisos en este teléfono.", true);
       }
     });
     document.getElementById("notifyNoBtn").addEventListener("click", async () => {
@@ -1564,6 +1580,7 @@
       document.getElementById("loading").textContent = "Falta configurar Firebase.";
     } else {
       const app = initializeApp(cfg);
+      fbApp = app;
       auth = getAuth(app);
       db = getFirestore(app);
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
@@ -1594,6 +1611,7 @@
           } catch (e) {
             console.warn("profile", e);
           }
+          if (fbApp) syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
         }
         if (eventState) await refreshMineAndRoster();
         else renderAction();

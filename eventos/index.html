@@ -12,6 +12,7 @@
   <meta name="description" content="Inscripciones abiertas FixtureGo Padel." />
   <link rel="icon" href="../logo-fixturego.jpg" type="image/jpeg" />
   <link rel="apple-touch-icon" href="../logo-fixturego.jpg" />
+  <link rel="manifest" href="../manifest.webmanifest" />
   <link rel="stylesheet" href="../css/brand-hero.css?v=3" />
   <style>
     :root, [data-theme="dark"] {
@@ -304,7 +305,7 @@
       100% { box-shadow: 0 0 0 0 rgba(126, 217, 87, 0); }
     }
   </style>
-  <script src="../e/firebase-config.js"></script>
+  <script src="../e/firebase-config.js?v=2"></script>
 </head>
 <body>
   <div class="wrap">
@@ -385,8 +386,9 @@
           Solo para eventos y ligas en los que estás apuntado. En la app también podés silenciar un evento.
         </p>
         <div id="notifPrefsList"></div>
-        <p class="meta" style="font-size:.78rem;margin-top:8px">
-          Los avisos al teléfono requieren la app FixtureGo con notificaciones permitidas. En el navegador solo se guardan las preferencias.
+        <button type="button" class="btn" id="enablePushBtn" style="margin-top:12px">Activar avisos en este teléfono</button>
+        <p class="meta" id="pushStateText" style="font-size:.78rem;margin-top:8px">
+          En Android también podés usar la app. En iPhone, FixtureGo tiene que estar en la pantalla de inicio y abierto desde ese icono.
         </p>
         <p class="meta" id="datosEmail" style="margin-top:12px"></p>
         <button type="button" class="btn btn-secondary" id="switchFromDatos">Cambiar cuenta Google</button>
@@ -414,6 +416,9 @@
     import {
       PREF_KEYS, PREF_LABELS, loadNotificationPrefs, saveNotificationPrefs,
     } from "../js/pushPrefs.js?v=2";
+    import {
+      enableWebPush, pushState, pushStateText, syncWebPushIfAllowed,
+    } from "../js/webPush.js?v=1";
     import { modalityLabelForEvent, tipoFixtureLabel } from "../js/eventLabels.js";
     import { hrefWithReturn } from "../js/navBack.js?v=3";
 
@@ -452,6 +457,7 @@
     let tab = tabFromHash();
     let auth = null;
     let db = null;
+    let fbApp = null;
     let booted = false;
     let refreshSeq = 0;
     const provider = new GoogleAuthProvider();
@@ -520,6 +526,21 @@
       document.getElementById("themeSelect").value = getTheme();
       renderNickDatosUI();
       renderNotifPrefs();
+      refreshPushUi();
+    }
+
+    async function refreshPushUi() {
+      const text = document.getElementById("pushStateText");
+      const btn = document.getElementById("enablePushBtn");
+      if (!text || !btn) return;
+      const state = await pushState();
+      text.textContent = pushStateText(state);
+      btn.hidden = state === "granted" || state === "unsupported" || state === "missing-key";
+      btn.disabled = state === "denied";
+      const u = auth && auth.currentUser;
+      if (state === "granted" && fbApp && db && u) {
+        syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
+      }
     }
 
     async function renderNotifPrefs() {
@@ -557,6 +578,22 @@
         list.appendChild(row);
       }
     }
+
+    document.getElementById("enablePushBtn").addEventListener("click", async () => {
+      const u = auth && auth.currentUser;
+      const btn = document.getElementById("enablePushBtn");
+      if (!u || !db || !fbApp || !btn) return;
+      btn.disabled = true;
+      try {
+        await enableWebPush(fbApp, db, u.uid);
+        toast("Avisos activados en este teléfono");
+      } catch (e) {
+        toast(e.message || "No se pudieron activar los avisos");
+      } finally {
+        btn.disabled = false;
+        refreshPushUi();
+      }
+    });
 
     async function syncProfileForUser(u) {
       if (!u || !db) return;
@@ -1618,6 +1655,7 @@
       showGate("Falta configurar Firebase en el sitio.");
     } else {
       const app = initializeApp(cfg);
+      fbApp = app;
       auth = getAuth(app);
       db = getFirestore(app);
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
