@@ -7,6 +7,21 @@
   max-width: 420px;
   padding: 4px 8px 2px;
 }
+a.brand-hero {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+.home-link {
+  margin: 14px 0 0;
+  text-align: center;
+}
+.home-link a {
+  color: var(--muted, #9fb3c8);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
 
 /* Cabecera logueada: mismo sitio que logo+nombre, poca altura extra */
 .brand-hero--compact {
