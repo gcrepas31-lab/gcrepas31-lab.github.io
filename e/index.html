@@ -401,6 +401,14 @@
             Guardar nombre en la lista
           </button>
           <p class="msg" id="msg" hidden></p>
+          <div id="notifyAsk" hidden style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px">
+            <p style="margin:0 0 8px;font-weight:700">¿Querés avisos de este evento?</p>
+            <p class="sub" style="margin:0 0 10px">Ya estás anotado. Podemos avisarte cuando alguien se anote, se borre o cambie el evento. Después lo podés silenciar en Mis datos.</p>
+            <div class="action-row">
+              <button type="button" class="btn" id="notifyYesBtn">Sí, avisame</button>
+              <button type="button" class="btn btn-outline" id="notifyNoBtn">Ahora no</button>
+            </div>
+          </div>
         </div>
 
         <div class="roster" id="rosterBox" hidden>
@@ -453,7 +461,8 @@
     import { signInWithGoogleId } from "../js/googleAuth.js";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
-    import { afterSignupPush } from "../js/pushEnqueue.js";
+    import { afterSignupPush, notifyEventActivity } from "../js/pushEnqueue.js?v=2";
+    import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=2";
 
     applySavedTheme();
     applyBackButton(document.querySelector(".back-btn"), {
@@ -562,6 +571,16 @@
         navigator.userAgent || "",
       );
     }
+    function askEventNotifications() {
+      const box = document.getElementById("notifyAsk");
+      if (box) box.hidden = false;
+    }
+
+    function hideEventNotificationsAsk() {
+      const box = document.getElementById("notifyAsk");
+      if (box) box.hidden = true;
+    }
+
     function showMsg(text, isErr) {
       msgEl.hidden = !text;
       msgEl.textContent = text || "";
@@ -1291,17 +1310,14 @@
         window.__mineUid = u.uid;
         window.__mineDisplayName = name;
         await refreshMineAndRoster();
-        try {
-          await afterSignupPush(db, u.uid, {
-            id: eventId,
-            title: fresh.title,
-            ownerUid: fresh.ownerUid,
-            serieId: fresh.serieId,
-          }, name, status);
-        } catch (pe) {
-          console.warn("push after signup", pe);
-        }
         showMsg(status === "waitlist" ? "Quedaste en reserva." : "¡Listo, estás inscripto!", false);
+        afterSignupPush(db, u.uid, {
+          id: eventId,
+          title: fresh.title,
+          ownerUid: fresh.ownerUid,
+          serieId: fresh.serieId,
+        }, name, status).catch((pe) => console.warn("push after signup", pe));
+        askEventNotifications();
       } catch (e) {
         console.error(e);
         showMsg(e.message || "No se pudo inscribir.", true);
@@ -1424,6 +1440,16 @@
         renderMovements(await loadMovements());
         renderAction();
         showMsg("Te borraste del evento.", false);
+        notifyEventActivity(db, u.uid, {
+          id: eventId,
+          title: (eventState && eventState.title) || "Evento",
+          ownerUid: eventState && eventState.ownerUid,
+          serieId: eventState && eventState.serieId,
+        }, `${leftName} se dio de baja de “${(eventState && eventState.title) || "Evento"}”.`, [
+          u.uid,
+          signupUid,
+          eventState && eventState.ownerUid,
+        ]).catch((pe) => console.warn("push after leave", pe));
       } catch (e) {
         console.error(e);
         showMsg(e.message || "No se pudo borrar.", true);
@@ -1485,6 +1511,32 @@
     }
 
     leaveBtn.addEventListener("click", leaveEvent);
+    document.getElementById("notifyYesBtn").addEventListener("click", async () => {
+      hideEventNotificationsAsk();
+      const u = auth && auth.currentUser;
+      if (!db || !u) return;
+      try {
+        const prefs = await loadNotificationPrefs(db, u.uid, { getDoc, doc });
+        prefs.event_activity = true;
+        await saveNotificationPrefs(db, u.uid, prefs, { setDoc, doc });
+      } catch (e) {
+        console.warn("notify yes", e);
+      }
+    });
+    document.getElementById("notifyNoBtn").addEventListener("click", async () => {
+      hideEventNotificationsAsk();
+      const u = auth && auth.currentUser;
+      if (!db || !u) return;
+      try {
+        await setDoc(
+          doc(db, "user_profiles", u.uid, "subscriptions", "mute_event_" + eventId),
+          { type: "mute_event", targetId: eventId, enabled: true, updatedAtEpochMs: Date.now() },
+          { merge: true },
+        );
+      } catch (e) {
+        console.warn("notify no", e);
+      }
+    });
     document.getElementById("ownerCancelBtn").addEventListener("click", cancelEventAsOwner);
     saveNickBtn.addEventListener("click", saveNickOnList);
     document.getElementById("shareBtn").addEventListener("click", () => {

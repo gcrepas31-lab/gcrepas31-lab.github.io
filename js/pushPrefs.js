@@ -10,6 +10,7 @@ export const PREF_KEYS = [
   "event_result_published",
   "league_table_published",
   "organizer_activity",
+  "event_activity",
 ];
 
 export const PREF_LABELS = {
@@ -21,6 +22,7 @@ export const PREF_LABELS = {
   event_result_published: "Resultado publicado",
   league_table_published: "Tabla de liga actualizada",
   organizer_activity: "Avisos de organizador (altas/bajas/cupo)",
+  event_activity: "Movimientos en mis eventos",
 };
 
 export function defaultPrefs() {

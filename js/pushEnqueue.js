@@ -12,6 +12,23 @@ export async function enqueuePush(db, authUid, payload) {
   });
 }
 
+function ownerUidOrEmpty(event) {
+  return (event && event.ownerUid) || "";
+}
+
+export async function notifyEventActivity(db, authUid, event, body, excludeUids) {
+  if (!db || !authUid || !event || !event.id) return;
+  await enqueuePush(db, authUid, {
+    type: "event_activity",
+    title: event.title || "Evento",
+    body,
+    eventId: event.id,
+    serieId: event.serieId || "",
+    audience: "event_signups",
+    excludeUids: (excludeUids || []).filter(Boolean),
+  });
+}
+
 export async function afterSignupPush(db, authUid, event, displayName, status) {
   if (!db || !authUid || !event) return;
   const title = event.title || "Evento";
@@ -27,6 +44,15 @@ export async function afterSignupPush(db, authUid, event, displayName, status) {
       audience: "target",
     });
   }
+  await notifyEventActivity(
+    db,
+    authUid,
+    event,
+    status === "waitlist"
+      ? `${displayName} quedó en reserva en “${title}”.`
+      : `${displayName} se anotó en “${title}”.`,
+    [authUid, ownerUidOrEmpty(event)],
+  );
   const owner = event.ownerUid || "";
   if (owner && owner !== authUid) {
     await enqueuePush(db, authUid, {
