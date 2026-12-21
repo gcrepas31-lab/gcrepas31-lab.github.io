@@ -91,18 +91,25 @@
     .step p, .feature p, .faq-item p { color: var(--muted); font-size: 0.95rem; }
     .faq { max-width: 720px; margin: 0 auto; }
     .phones {
-      display: flex; justify-content: center; align-items: flex-start;
-      gap: 20px; flex-wrap: wrap; margin-top: 16px;
+      display: flex; align-items: flex-start;
+      gap: 16px; margin-top: 16px;
+      overflow-x: auto; scroll-snap-type: x mandatory;
+      padding: 8px 4px 20px;
+      -webkit-overflow-scrolling: touch;
     }
     .phone {
-      width: 200px; margin: 0;
+      flex: 0 0 240px; width: 240px; margin: 0;
       background: transparent; border: none; padding: 0;
       box-shadow: 0 16px 40px rgba(0,0,0,0.35);
-      border-radius: 16px; overflow: hidden;
+      border-radius: 18px; overflow: hidden;
+      scroll-snap-align: start;
     }
     .phone img {
       width: 100%; height: auto; display: block;
       vertical-align: top; background: #0b1f2e;
+    }
+    @media (max-width: 640px) {
+      .phone { flex-basis: 220px; width: 220px; }
     }
     footer {
       text-align: center; color: var(--muted); font-size: 0.85rem;
@@ -125,16 +132,31 @@
     </section>
 
     <h2 class="section-title">Así se ve FixtureGo Padel</h2>
-    <p class="section-sub">Menú, creación de evento y rondas en vivo</p>
+    <p class="section-sub">Las mismas capturas de Google Play. Deslizá para verlas todas.</p>
     <section class="phones" aria-label="Capturas de la app">
       <figure class="phone">
-        <img src="shots/shot2.webp" alt="Menú principal de FixtureGo Padel" loading="lazy" width="720" height="1280">
+        <img src="shots/play-1-rondas.png" alt="Las rondas se arman solas" width="1080" height="1920">
       </figure>
       <figure class="phone">
-        <img src="shots/shot4.webp" alt="Rondas y marcadores en vivo" loading="lazy" width="720" height="1280">
+        <img src="shots/play-2-podio.png" alt="El podio, sin hacer cuentas" loading="lazy" width="1080" height="1920">
       </figure>
       <figure class="phone">
-        <img src="shots/shot3.webp" alt="Creación de un evento" loading="lazy" width="720" height="1280">
+        <img src="shots/play-3-liga.png" alt="Creá tu liga y mirá quién sube" loading="lazy" width="1080" height="1920">
+      </figure>
+      <figure class="phone">
+        <img src="shots/play-4-tipos.png" alt="6 formas de jugar" loading="lazy" width="1080" height="1920">
+      </figure>
+      <figure class="phone">
+        <img src="shots/play-5-sorteo.png" alt="Sorteá las parejas" loading="lazy" width="1080" height="1920">
+      </figure>
+      <figure class="phone">
+        <img src="shots/play-6-cronometro.png" alt="Pon tiempo a cada ronda" loading="lazy" width="1080" height="1920">
+      </figure>
+      <figure class="phone">
+        <img src="shots/play-7-inscripcion.png" alt="Abrí la inscripción" loading="lazy" width="1080" height="1920">
+      </figure>
+      <figure class="phone">
+        <img src="shots/play-8-personalizada.png" alt="Armá la ronda a tu manera" loading="lazy" width="1080" height="1920">
       </figure>
     </section>
 
