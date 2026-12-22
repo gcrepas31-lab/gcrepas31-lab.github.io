@@ -38,7 +38,7 @@ export function pushStateText(state) {
     return "En iPhone, añade FixtureGo a la pantalla de inicio y ábrelo desde ese icono. Después toca Activar avisos.";
   }
   if (state === "denied") {
-    return "Las notificaciones están bloqueadas en este teléfono. Actívalas en Ajustes y vuelve a abrir FixtureGo.";
+    return "";
   }
   if (state === "granted") {
     return "Este teléfono ya puede recibir avisos de tus eventos y ligas.";

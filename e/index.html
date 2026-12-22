@@ -467,7 +467,7 @@
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
     import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=4";
-    import { enableWebPush, pushState, pushStateText, syncWebPushIfAllowed } from "../js/webPush.js?v=1";
+    import { enableWebPush, pushState, pushStateText, syncWebPushIfAllowed } from "../js/webPush.js?v=2";
     import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=3";
 
     applySavedTheme();
@@ -581,8 +581,12 @@
     async function askEventNotifications() {
       const box = document.getElementById("notifyAsk");
       const text = document.getElementById("notifyAskText");
+      const state = await pushState();
+      if (state === "denied") {
+        if (box) box.hidden = true;
+        return;
+      }
       if (text) {
-        const state = await pushState();
         text.textContent = state === "granted"
           ? "Ya estás apuntado. Este teléfono puede recibir avisos de este evento. Después puedes silenciarlo en Mis datos."
           : pushStateText(state);
@@ -595,23 +599,9 @@
       if (box) box.hidden = true;
     }
 
-    async function refreshPushNotice() {
-      const blocked = pushStateText("denied");
-      let state = "prompt";
-      try { state = await pushState(); } catch (_) { return; }
-      if (state === "granted") {
-        try { sessionStorage.removeItem("fg_push_recheck"); } catch (_) {}
-        if (msgEl && msgEl.textContent === blocked) showMsg("", false);
-        const u = auth && auth.currentUser;
-        if (fbApp && db && u) syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
-        return;
-      }
-      if (state !== "denied" || !msgEl || msgEl.hidden || msgEl.textContent !== blocked) return;
-      let already = "";
-      try { already = sessionStorage.getItem("fg_push_recheck") || ""; } catch (_) {}
-      if (already) return;
-      try { sessionStorage.setItem("fg_push_recheck", "1"); } catch (_) { return; }
-      location.reload();
+    function clearBlockedPushNotice() {
+      const text = (msgEl && msgEl.textContent) || "";
+      if (text.indexOf("notificaciones están bloqueadas") >= 0) showMsg("", false);
     }
 
     function showMsg(text, isErr) {
@@ -1561,9 +1551,7 @@
         if (fbApp) await enableWebPush(fbApp, db, u.uid);
       } catch (e) {
         console.warn("notify yes", e);
-        if (e && e.code === "denied") {
-          try { sessionStorage.removeItem("fg_push_recheck"); } catch (_) {}
-        }
+        if (e && e.code === "denied") return;
         showMsg(e.message || "No se pudieron activar los avisos en este teléfono.", true);
       }
     });
@@ -1627,9 +1615,10 @@
       }
 
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") refreshPushNotice();
+        if (document.visibilityState === "visible") clearBlockedPushNotice();
       });
-      window.addEventListener("pageshow", () => refreshPushNotice());
+      window.addEventListener("pageshow", () => clearBlockedPushNotice());
+      clearBlockedPushNotice();
 
       onAuthStateChanged(auth, async (u) => {
         if (isGoogle(u) && db) {

@@ -418,7 +418,7 @@
     } from "../js/pushPrefs.js?v=3";
     import {
       enableWebPush, pushState, pushStateText, syncWebPushIfAllowed,
-    } from "../js/webPush.js?v=1";
+    } from "../js/webPush.js?v=2";
     import { modalityLabelForEvent, tipoFixtureLabel } from "../js/eventLabels.js";
     import { hrefWithReturn } from "../js/navBack.js?v=3";
 
@@ -534,9 +534,9 @@
       const btn = document.getElementById("enablePushBtn");
       if (!text || !btn) return;
       const state = await pushState();
-      text.textContent = pushStateText(state);
-      btn.hidden = state === "granted" || state === "unsupported" || state === "missing-key";
-      btn.disabled = state === "denied";
+      text.textContent = state === "denied" ? "" : pushStateText(state);
+      btn.hidden = state === "granted" || state === "unsupported" || state === "missing-key" || state === "denied";
+      btn.disabled = false;
       const u = auth && auth.currentUser;
       if (state === "granted" && fbApp && db && u) {
         syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
