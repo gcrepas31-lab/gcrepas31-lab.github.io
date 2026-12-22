@@ -16,11 +16,11 @@ function ownerUidOrEmpty(event) {
   return (event && event.ownerUid) || "";
 }
 
-export async function notifyEventActivity(db, authUid, event, body, excludeUids) {
+export async function notifyEventActivity(db, authUid, event, body, excludeUids, noticeTitle) {
   if (!db || !authUid || !event || !event.id) return;
   await enqueuePush(db, authUid, {
     type: "event_activity",
-    title: event.title || "Evento",
+    title: noticeTitle || event.title || "Evento",
     body,
     eventId: event.id,
     serieId: event.serieId || "",
@@ -54,6 +54,7 @@ export async function afterSignupPush(db, authUid, event, displayName, status, f
       ? `${displayName} ha quedado en reserva en “${title}”.`
       : `${displayName} se ha apuntado a “${title}”.`,
     [authUid, ownerUidOrEmpty(event)],
+    "Nueva inscripción",
   );
   const owner = event.ownerUid || "";
   if (owner && owner !== authUid) {
