@@ -160,6 +160,7 @@
       display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.2vw;
     }
     .tv-rounds, .tv-side { min-height: 0; display: flex; flex-direction: column; gap: 1vh; }
+    .tv-rounds { overflow: hidden; }
     .tv-round {
       background: var(--card); border: 1px solid var(--line); border-radius: 16px;
       padding: 1vh 1vw; min-height: 0;
@@ -279,6 +280,7 @@
       const wasTv = document.body.classList.contains("tv");
       applyTvClass();
       if (lastData && wasTv !== document.body.classList.contains("tv")) renderCard(lastData);
+      else if (document.body.classList.contains("tv")) fitTvRounds();
     });
 
     function esc(s) {
@@ -384,12 +386,12 @@
       if (!sc.hasScore) return `<span class="sc pending">—</span>`;
       return `<span class="sc">${esc(p.puntos1)} - ${esc(p.puntos2)}</span>`;
     }
-    function tvRoundPanel(rd, d, live, kind) {
+    function tvRoundPanel(rd, d, live) {
       if (!rd) return "";
       const st = roundStatus(rd, d, live);
-      const tag = kind === "current"
+      const tag = st === "current"
         ? (live ? "En curso" : "Última")
-        : kind === "prev" ? "Anterior" : "Siguiente";
+        : st === "done" ? "Jugada" : "Pendiente";
       const matches = (rd.partidos || []).map((p) => `
         <div class="tv-match">
           <div class="pista">Pista ${esc(p.pista)}</div>
@@ -397,31 +399,42 @@
           ${tvScore(p)}
           <div class="b">${esc(teamLabel(p.equipo2))}</div>
         </div>`).join("");
-      const dot = (live && kind === "current")
+      const dot = (live && st === "current")
         ? `<span class="live-dot sm" aria-hidden="true"></span>`
         : "";
-      return `<section class="tv-round ${kind === "current" ? "current" : "side"}">
+      return `<section class="tv-round ${st === "current" ? "current" : "side"}" data-round="${esc(rd.ronda)}">
         <h2>${dot}<span>Ronda ${esc(rd.ronda)}</span><span class="tag">${tag}</span></h2>
         <div class="tv-matches">${matches}</div>
       </section>`;
     }
-    function pickTvRounds(rounds, d, live) {
-      if (!rounds.length) return { prev: null, current: null, next: null };
-      const curNum = live
-        ? Number(d.currentRound || 0)
-        : Number(rounds[rounds.length - 1].ronda || rounds.length);
-      let idx = rounds.findIndex((rd) => Number(rd.ronda) === curNum);
-      if (idx < 0) idx = live ? 0 : rounds.length - 1;
-      const current = rounds[idx] || rounds[rounds.length - 1];
-      return {
-        prev: idx > 0 ? rounds[idx - 1] : null,
-        current,
-        next: live && idx < rounds.length - 1 ? rounds[idx + 1] : null,
-      };
+    function fitTvRounds() {
+      const grid = document.querySelector(".tv-grid");
+      const col = document.querySelector(".tv-rounds");
+      if (!grid || !col) return;
+      const panels = [...col.querySelectorAll(".tv-round")];
+      panels.forEach((panel) => { panel.hidden = false; });
+      col.style.maxHeight = Math.max(160, grid.clientHeight) + "px";
+      while (col.scrollHeight > col.clientHeight + 2) {
+        const visible = panels.filter((panel) => !panel.hidden);
+        if (visible.length <= 1) break;
+        const current = visible.find((panel) => panel.classList.contains("current")) || visible[0];
+        const curIdx = visible.indexOf(current);
+        let farthest = null;
+        let best = -1;
+        visible.forEach((panel, idx) => {
+          if (panel === current) return;
+          const dist = Math.abs(idx - curIdx);
+          if (dist >= best) {
+            best = dist;
+            farthest = panel;
+          }
+        });
+        if (!farthest) break;
+        farthest.hidden = true;
+      }
     }
     function renderTv(d, ctx) {
       const card = document.getElementById("card");
-      const picked = pickTvRounds(ctx.rounds, d, ctx.live);
       const timerTxt = formatTimer(lastTimerEnds, lastTimerRunning);
       const nameHead = ctx.rankingByPairs ? "Pareja" : "Jugador";
       const ptsHead = ctx.live ? "" : `<th class="num">Pts</th>`;
@@ -458,9 +471,7 @@
         </header>
         <div class="tv-grid">
           <div class="tv-rounds">
-            ${tvRoundPanel(picked.prev, d, ctx.live, "prev")}
-            ${tvRoundPanel(picked.current, d, ctx.live, "current")}
-            ${tvRoundPanel(picked.next, d, ctx.live, "next")}
+            ${ctx.rounds.map((rd) => tvRoundPanel(rd, d, ctx.live)).join("")}
           </div>
           <aside class="tv-side">
             <div class="tv-timer-box" id="tvTimerBox"${timerTxt ? "" : " hidden"}>
@@ -491,6 +502,7 @@
       }
       const exitBtn = document.getElementById("tvExit");
       if (exitBtn) exitBtn.addEventListener("click", () => setTvParam(false));
+      requestAnimationFrame(() => requestAnimationFrame(fitTvRounds));
     }
     function renderCard(d) {
       lastData = d;
