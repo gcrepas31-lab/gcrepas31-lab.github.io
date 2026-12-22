@@ -250,7 +250,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { applySavedTheme } from "../js/profile.js";
-    import { tipoFixtureLabel } from "../js/eventLabels.js";
+    import { tipoFixtureLabel, roundDisplayName, liveCurrentRound } from "../js/eventLabels.js?v=3";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
 
     applySavedTheme();
@@ -358,10 +358,11 @@
       return "Actualizado hace " + min + " min";
     }
     function roundStatus(rd, d, live) {
-      if (rd.status) return rd.status;
-      const cur = Number(d.currentRound || 0);
+      const cur = liveCurrentRound(d);
+      const raw = Number(d.currentRound || 0);
+      if (!live) return rd.status || "done";
+      if (rd.status && cur === raw) return rd.status;
       const n = Number(rd.ronda || 0);
-      if (!live) return "done";
       if (n < cur) return "done";
       if (n === cur) return "current";
       return "pending";
@@ -396,7 +397,7 @@
     }
     function tvFocusRound(rounds, d, live) {
       if (!rounds.length) return 0;
-      if (live) return Number(d.currentRound || rounds[0].ronda || 1);
+      if (live) return Number(liveCurrentRound(d) || rounds[0].ronda || 1);
       return Number(rounds[rounds.length - 1].ronda || rounds.length);
     }
     function tvRoundPanel(rd, d, live, focusRound) {
@@ -417,7 +418,7 @@
         ? `<span class="live-dot sm" aria-hidden="true"></span>`
         : "";
       return `<section class="tv-round ${focused ? "current" : "side"}" data-round="${esc(rd.ronda)}">
-        <h2>${dot}<span>Ronda ${esc(rd.ronda)}</span><span class="tag">${tag}</span></h2>
+        <h2>${dot}<span>${esc(roundDisplayName(rd, d))}</span><span class="tag">${tag}</span></h2>
         <div class="tv-matches">${matches}</div>
       </section>`;
     }
@@ -532,8 +533,13 @@
       const metaTipo = tipoTxt
         ? `${esc(tipoTxt)} · ${esc(nJug)} jugadores`
         : `${esc(nJug)} jugadores`;
-      const cur = Number(d.currentRound || 0);
-      const total = Number(d.totalRounds || rounds.length || 0);
+      const rawCur = Number(d.currentRound || 0);
+      const cur = liveCurrentRound(d);
+      const rawTotal = Number(d.totalRounds || rounds.length || 0);
+      const maxRound = rounds.reduce((max, rd) => Math.max(max, Number(rd.ronda || 0)), 0);
+      const total = (cur && rawCur && cur !== rawCur && rawTotal === rawCur && maxRound <= cur)
+        ? cur
+        : rawTotal;
       const progress = (cur && total)
         ? `${cur}/${total}`
         : (cur ? String(cur) : "");
@@ -583,7 +589,7 @@
           ? `<span class="live-dot sm" aria-hidden="true"></span>`
           : "";
         return `<details class="${esc(st)}"${open}>
-          <summary>${dot}<span>Ronda ${esc(rd.ronda)}</span>
+          <summary>${dot}<span>${esc(roundDisplayName(rd, d))}</span>
             <span class="round-tag">${tag}</span></summary>
           ${matches}
         </details>`;

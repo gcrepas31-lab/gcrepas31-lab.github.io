@@ -68,6 +68,71 @@ export function tipoFixtureLabel(raw) {
   return modalityLabelFromKey(raw);
 }
 
+function supportsSpecialRounds(tipoFixture) {
+  const tipo = String(tipoFixture || "").trim().toUpperCase();
+  return tipo === "AMERICANO" ||
+    tipo === "AMERICANA_TODOS_VS_TODOS" ||
+    tipo === "AMERICANA_MIXTA_ROTATIVA";
+}
+
+function extraRoundNumber(playerCount) {
+  if (playerCount === 6) return 8;
+  if (playerCount === 7) return 11;
+  if (playerCount === 10) return 12;
+  return 0;
+}
+
+/**
+ * Nombre visible de una ronda, alineado con resultados de la app.
+ * Si el publicador ya mandó `nombre`, se usa ese texto.
+ */
+function publishedRoundNumbers(event) {
+  const rounds = Array.isArray(event && event.rounds) ? event.rounds : [];
+  return rounds.map((rd) => Number(rd.ronda || 0));
+}
+
+function isPublishedExtraRound(event, extra) {
+  const fixtureRounds = Number(event && event.fixtureRounds || 0);
+  if (fixtureRounds > 0) return extra > fixtureRounds;
+  const players = Number(event && (event.jugadoresCount || (event.ranking && event.ranking.length)) || 0);
+  if (players === 10) return !publishedRoundNumbers(event).includes(11);
+  return true;
+}
+
+export function roundDisplayName(round, event) {
+  if (round && round.nombre) return String(round.nombre);
+  const n = Number(round && round.ronda || 0);
+  const players = Number(event && (event.jugadoresCount || (event.ranking && event.ranking.length)) || 0);
+  const fixtureRounds = Number(event && event.fixtureRounds || 0);
+  if (fixtureRounds > 0 && n <= fixtureRounds) return "Ronda " + n;
+  if (!supportsSpecialRounds(event && event.tipoFixture)) return "Ronda " + n;
+  const extra = extraRoundNumber(players);
+  if (!extra) return "Ronda " + n;
+  if (n === extra && isPublishedExtraRound(event, extra)) return "Ronda Extra";
+  if (players === 6 && n === 9) return "Ronda de Equilibrio";
+  if (n > extra && (players === 7 || players === 10) && isPublishedExtraRound(event, extra)) {
+    return "Ronda adicional " + n;
+  }
+  return "Ronda " + n;
+}
+
+/**
+ * Corrige el desfase de publicaciones antiguas: Extra/Equilibrio/Adicional
+ * guardaban el número de ronda y la app sumaba 1 como si fuera un índice.
+ */
+export function liveCurrentRound(event) {
+  const raw = Number(event && event.currentRound || 0);
+  const rounds = Array.isArray(event && event.rounds) ? event.rounds : [];
+  const nums = rounds.map((rd) => Number(rd.ronda || 0));
+  if (!raw || nums.includes(raw) || !nums.includes(raw - 1)) return raw;
+  const previous = rounds.find((rd) => Number(rd.ronda || 0) === raw - 1);
+  const label = roundDisplayName(previous, event);
+  if (label === "Ronda Extra" || label === "Ronda de Equilibrio" || label.indexOf("Ronda adicional ") === 0) {
+    return raw - 1;
+  }
+  return raw;
+}
+
 /**
  * Para cards de open_events / detalle inscripción.
  * Torneo → "Torneo"; americana → modality chip.
