@@ -156,12 +156,12 @@
     .tv-round-pill strong { color: var(--accent); }
     body.tv .tv-full { margin: 0; font-size: clamp(.85rem, 1.2vw, 1.05rem); padding: .8vh 1vw; }
     .tv-grid {
-      flex: 1; min-height: 0; align-items: start;
+      flex: 1; min-height: 0; align-items: stretch;
       display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.2vw;
     }
-    .tv-rounds, .tv-side { min-height: 0; display: flex; flex-direction: column; gap: 1vh; }
-    .tv-rounds { overflow: hidden; }
-    .tv-rounds.scroll { overflow: auto; }
+    .tv-rounds, .tv-side { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 1vh; }
+    .tv-rounds { overflow: auto; }
+    .tv-side { overflow: hidden; }
     .tv-round {
       background: var(--card); border: 1px solid var(--line); border-radius: 16px;
       padding: 1vh 1vw; flex: 0 0 auto;
@@ -214,11 +214,11 @@
     }
     .tv-timer-state { margin-top: .4vh; color: var(--accent); font-weight: 800; font-size: clamp(.85rem, 1.2vw, 1.1rem); }
     .tv-rank {
-      min-height: 0; max-height: 78vh; background: var(--card); border: 1px solid var(--line);
+      flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--line);
       border-radius: 16px; padding: 1vh 1vw; display: flex; flex-direction: column;
     }
     .tv-rank h2 { margin: 0 0 .6vh; font-size: clamp(1.05rem, 1.7vw, 1.5rem); }
-    .tv-rank .table-wrap { min-height: 0; overflow: auto; border: 0; }
+    .tv-rank .table-wrap { flex: 1; min-height: 0; overflow: auto; border: 0; }
     .tv-rank table { min-width: 0; font-size: clamp(.9rem, 1.35vw, 1.25rem); background: transparent; }
     .tv-rank th, .tv-rank td { padding: .7vh .4vw; }
     .tv-rank td.name { white-space: normal; }
@@ -230,6 +230,7 @@
       body.tv { overflow: auto; height: auto; }
       body.tv .wrap { height: auto; min-height: 100vh; }
       body.tv .tv-grid { grid-template-columns: 1fr; }
+      body.tv .tv-rounds, body.tv .tv-side { height: auto; max-height: none !important; }
       body.tv .tv-round.current { flex: none; }
     }
   </style>
@@ -423,32 +424,20 @@
     function fitTvRounds() {
       const grid = document.querySelector(".tv-grid");
       const col = document.querySelector(".tv-rounds");
+      const side = document.querySelector(".tv-side");
       if (!grid || !col) return;
-      const panels = [...col.querySelectorAll(".tv-round")];
-      panels.forEach((panel) => { panel.hidden = false; });
-      col.classList.remove("compact", "scroll");
-      col.style.maxHeight = Math.max(160, grid.clientHeight) + "px";
-      const overflows = () => col.scrollHeight > col.clientHeight + 2;
-      if (overflows()) col.classList.add("compact");
-      while (overflows()) {
-        const visible = panels.filter((panel) => !panel.hidden);
-        if (visible.length <= 1) break;
-        const current = visible.find((panel) => panel.classList.contains("current")) || visible[0];
-        const curIdx = visible.indexOf(current);
-        let farthest = null;
-        let best = -1;
-        visible.forEach((panel, idx) => {
-          if (panel === current) return;
-          const dist = Math.abs(idx - curIdx);
-          if (dist >= best) {
-            best = dist;
-            farthest = panel;
-          }
-        });
-        if (!farthest) break;
-        farthest.hidden = true;
+      col.querySelectorAll(".tv-round").forEach((panel) => { panel.hidden = false; });
+      const height = Math.max(160, grid.clientHeight) + "px";
+      col.style.maxHeight = height;
+      if (side) side.style.maxHeight = height;
+      const current = col.querySelector(".tv-round.current");
+      if (current) {
+        const top = current.offsetTop - col.offsetTop;
+        const bottom = top + current.offsetHeight;
+        if (bottom > col.scrollTop + col.clientHeight) {
+          col.scrollTop = bottom - col.clientHeight;
+        }
       }
-      if (overflows()) col.classList.add("scroll");
     }
     function renderTv(d, ctx) {
       const card = document.getElementById("card");
