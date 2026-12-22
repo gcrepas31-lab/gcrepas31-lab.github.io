@@ -386,12 +386,18 @@
       if (!sc.hasScore) return `<span class="sc pending">—</span>`;
       return `<span class="sc">${esc(p.puntos1)} - ${esc(p.puntos2)}</span>`;
     }
-    function tvRoundPanel(rd, d, live) {
+    function tvFocusRound(rounds, d, live) {
+      if (!rounds.length) return 0;
+      if (live) return Number(d.currentRound || rounds[0].ronda || 1);
+      return Number(rounds[rounds.length - 1].ronda || rounds.length);
+    }
+    function tvRoundPanel(rd, d, live, focusRound) {
       if (!rd) return "";
       const st = roundStatus(rd, d, live);
-      const tag = st === "current"
+      const focused = Number(rd.ronda) === Number(focusRound);
+      const tag = focused
         ? (live ? "En curso" : "Última")
-        : st === "done" ? "Jugada" : "Pendiente";
+        : st === "done" || !live ? "Jugada" : "Pendiente";
       const matches = (rd.partidos || []).map((p) => `
         <div class="tv-match">
           <div class="pista">Pista ${esc(p.pista)}</div>
@@ -399,10 +405,10 @@
           ${tvScore(p)}
           <div class="b">${esc(teamLabel(p.equipo2))}</div>
         </div>`).join("");
-      const dot = (live && st === "current")
+      const dot = (live && focused)
         ? `<span class="live-dot sm" aria-hidden="true"></span>`
         : "";
-      return `<section class="tv-round ${st === "current" ? "current" : "side"}" data-round="${esc(rd.ronda)}">
+      return `<section class="tv-round ${focused ? "current" : "side"}" data-round="${esc(rd.ronda)}">
         <h2>${dot}<span>Ronda ${esc(rd.ronda)}</span><span class="tag">${tag}</span></h2>
         <div class="tv-matches">${matches}</div>
       </section>`;
@@ -471,7 +477,7 @@
         </header>
         <div class="tv-grid">
           <div class="tv-rounds">
-            ${ctx.rounds.map((rd) => tvRoundPanel(rd, d, ctx.live)).join("")}
+            ${ctx.rounds.map((rd) => tvRoundPanel(rd, d, ctx.live, tvFocusRound(ctx.rounds, d, ctx.live))).join("")}
           </div>
           <aside class="tv-side">
             <div class="tv-timer-box" id="tvTimerBox"${timerTxt ? "" : " hidden"}>
