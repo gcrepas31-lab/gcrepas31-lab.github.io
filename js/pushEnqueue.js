@@ -33,11 +33,13 @@ export async function afterSignupPush(db, authUid, event, displayName, status, f
   if (!db || !authUid || !event) return;
   const title = event.title || "Evento";
   const eventId = event.id;
-  if (status === "confirmed") {
+  if (status === "confirmed" || status === "waitlist") {
     await enqueuePush(db, authUid, {
       type: "signup_confirmed",
-      title: "¡Anotado!",
-      body: `Quedaste confirmado en “${title}”.`,
+      title: status === "waitlist" ? "Reserva" : "Apuntado",
+      body: status === "waitlist"
+        ? `Has quedado en reserva en “${title}”.`
+        : `Has quedado confirmado en “${title}”.`,
       targetUid: authUid,
       eventId,
       serieId: event.serieId || "",
@@ -49,8 +51,8 @@ export async function afterSignupPush(db, authUid, event, displayName, status, f
     authUid,
     event,
     status === "waitlist"
-      ? `${displayName} quedó en reserva en “${title}”.`
-      : `${displayName} se anotó en “${title}”.`,
+      ? `${displayName} ha quedado en reserva en “${title}”.`
+      : `${displayName} se ha apuntado a “${title}”.`,
     [authUid, ownerUidOrEmpty(event)],
   );
   const owner = event.ownerUid || "";
@@ -58,14 +60,16 @@ export async function afterSignupPush(db, authUid, event, displayName, status, f
     await enqueuePush(db, authUid, {
       type: "organizer_activity",
       title: "Nueva inscripción",
-      body: `${displayName} se anotó en “${title}”.`,
+      body: status === "waitlist"
+        ? `${displayName} ha quedado en reserva en “${title}”.`
+        : `${displayName} se ha apuntado a “${title}”.`,
       targetUid: owner,
       eventId,
       audience: "target",
     });
   }
   if (filledNow) {
-    const fullBody = `“${title}” alcanzó el cupo de plazas.`;
+    const fullBody = `“${title}” ha completado el cupo.`;
     await notifyEventActivity(db, authUid, event, fullBody, [authUid, ownerUidOrEmpty(event)]);
     if (owner && owner !== authUid) {
       await enqueuePush(db, authUid, {
@@ -87,7 +91,7 @@ export async function notifyOrganizerLeave(db, authUid, event, displayName) {
   await enqueuePush(db, authUid, {
     type: "organizer_activity",
     title: "Baja",
-    body: `${displayName} se dio de baja de “${title}”.`,
+    body: `${displayName} se ha dado de baja de “${title}”.`,
     targetUid: owner,
     eventId: event.id,
     audience: "target",

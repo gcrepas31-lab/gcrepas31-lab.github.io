@@ -408,9 +408,9 @@
           <p class="msg" id="msg" hidden></p>
           <div id="notifyAsk" hidden style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px">
             <p style="margin:0 0 8px;font-weight:700">¿Querés avisos de este evento?</p>
-            <p class="sub" id="notifyAskText" style="margin:0 0 10px">Ya estás anotado. Podemos avisarte cuando alguien se anote, se borre o cambie el evento. Después lo podés silenciar en Mis datos.</p>
+            <p class="sub" id="notifyAskText" style="margin:0 0 10px">Ya estás apuntado. Podemos avisarte cuando alguien se apunte, se dé de baja o cambie el evento. Después puedes silenciarlo en Mis datos.</p>
             <div class="action-row">
-              <button type="button" class="btn" id="notifyYesBtn">Sí, avisame</button>
+              <button type="button" class="btn" id="notifyYesBtn">Sí, avísame</button>
               <button type="button" class="btn btn-outline" id="notifyNoBtn">Ahora no</button>
             </div>
           </div>
@@ -466,9 +466,9 @@
     import { signInWithGoogleId } from "../js/googleAuth.js";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
-    import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=3";
+    import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=4";
     import { enableWebPush, pushState, pushStateText, syncWebPushIfAllowed } from "../js/webPush.js?v=1";
-    import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=2";
+    import { loadNotificationPrefs, saveNotificationPrefs } from "../js/pushPrefs.js?v=3";
 
     applySavedTheme();
     applyBackButton(document.querySelector(".back-btn"), {
@@ -584,7 +584,7 @@
       if (text) {
         const state = await pushState();
         text.textContent = state === "granted"
-          ? "Ya estás anotado. Este teléfono puede recibir avisos de este evento. Después lo podés silenciar en Mis datos."
+          ? "Ya estás apuntado. Este teléfono puede recibir avisos de este evento. Después puedes silenciarlo en Mis datos."
           : pushStateText(state);
       }
       if (box) box.hidden = false;
@@ -1460,7 +1460,7 @@
           title: (eventState && eventState.title) || "Evento",
           ownerUid: eventState && eventState.ownerUid,
           serieId: eventState && eventState.serieId,
-        }, `${leftName} se dio de baja de “${(eventState && eventState.title) || "Evento"}”.`, [
+        }, `${leftName} se ha dado de baja de “${(eventState && eventState.title) || "Evento"}”.`, [
           u.uid,
           signupUid,
           eventState && eventState.ownerUid,

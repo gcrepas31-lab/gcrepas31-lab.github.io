@@ -35,10 +35,10 @@ export async function pushState() {
 
 export function pushStateText(state) {
   if (state === "ios-home") {
-    return "En iPhone, agregá FixtureGo a la pantalla de inicio y abrilo desde ese icono. Después tocá Activar avisos.";
+    return "En iPhone, añade FixtureGo a la pantalla de inicio y ábrelo desde ese icono. Después toca Activar avisos.";
   }
   if (state === "denied") {
-    return "Las notificaciones están bloqueadas en este teléfono. Activalas en Ajustes y volvé a abrir FixtureGo.";
+    return "Las notificaciones están bloqueadas en este teléfono. Actívalas en Ajustes y vuelve a abrir FixtureGo.";
   }
   if (state === "granted") {
     return "Este teléfono ya puede recibir avisos de tus eventos y ligas.";
@@ -49,7 +49,7 @@ export function pushStateText(state) {
   if (state === "missing-key") {
     return "Los avisos de la web todavía no están terminados de configurar.";
   }
-  return "Tocá Activar avisos para recibirlos en este teléfono.";
+    return "Toca Activar avisos para recibirlos en este teléfono.";
 }
 
 async function saveToken(db, uid, token) {

@@ -15,13 +15,13 @@ export const PREF_KEYS = [
 
 export const PREF_LABELS = {
   league_new_matchday: "Nueva jornada de mi liga",
-  signup_confirmed: "Plaza confirmada al apuntarme",
+  signup_confirmed: "Al apuntarme, con plaza o en reserva",
   promoted_from_waitlist: "Paso de reserva a plaza",
-  event_change_cancel: "Cambio de fecha/lugar o cancelación",
-  event_reminder_24h: "Recordatorio (mañana jugás)",
+  event_change_cancel: "Cambio de fecha o lugar",
+  event_reminder_24h: "Recordatorio (mañana juegas)",
   event_result_published: "Resultado publicado",
   league_table_published: "Tabla de liga actualizada",
-  organizer_activity: "Avisos de organizador (altas/bajas/cupo)",
+  organizer_activity: "Inscripciones en mis eventos",
   event_activity: "Movimientos en mis eventos",
 };
 
