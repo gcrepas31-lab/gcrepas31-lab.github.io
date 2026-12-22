@@ -13,22 +13,38 @@ firebase.initializeApp({
 
 firebase.messaging();
 
+function pushTarget(notification) {
+  const data = (notification && notification.data) || {};
+  const fcm = data.FCM_MSG || data;
+  const payload = (fcm && fcm.data) || data;
+  const link = (fcm && fcm.fcmOptions && fcm.fcmOptions.link)
+    || (data.fcmOptions && data.fcmOptions.link)
+    || "";
+  if (link) {
+    try {
+      const parsed = new URL(link, self.location.origin);
+      return parsed.pathname + parsed.search;
+    } catch (_) {}
+  }
+  const eventId = payload.eventId || data.eventId || "";
+  const serieId = payload.serieId || data.serieId || "";
+  if (eventId) return "/e/?id=" + encodeURIComponent(eventId);
+  if (serieId) return "/l/?id=" + encodeURIComponent(serieId);
+  return "/eventos/";
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const data = event.notification.data || {};
-  const eventId = data.eventId || (data.FCM_MSG && data.FCM_MSG.data && data.FCM_MSG.data.eventId) || "";
-  const serieId = data.serieId || (data.FCM_MSG && data.FCM_MSG.data && data.FCM_MSG.data.serieId) || "";
-  const url = eventId
-    ? "/e/?id=" + encodeURIComponent(eventId)
-    : serieId
-      ? "/l/?id=" + encodeURIComponent(serieId)
-      : "/eventos/";
+  const url = pushTarget(event.notification);
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
       for (const client of windows) {
-        if (client.url && "focus" in client) {
-          client.navigate(url);
-          return client.focus();
+        if (!client || !("focus" in client)) continue;
+        if ("navigate" in client) {
+          try {
+            const navigated = await client.navigate(url);
+            if (navigated && "focus" in navigated) return navigated.focus();
+          } catch (_) {}
         }
       }
       if (self.clients.openWindow) return self.clients.openWindow(url);
