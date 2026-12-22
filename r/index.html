@@ -156,7 +156,7 @@
     .tv-round-pill strong { color: var(--accent); }
     body.tv .tv-full { margin: 0; font-size: clamp(.85rem, 1.2vw, 1.05rem); padding: .8vh 1vw; }
     .tv-grid {
-      flex: 1; min-height: 0;
+      flex: 1; min-height: 0; align-items: start;
       display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.2vw;
     }
     .tv-rounds, .tv-side { min-height: 0; display: flex; flex-direction: column; gap: 1vh; }
@@ -166,9 +166,10 @@
     }
     .tv-round.side { opacity: .88; }
     .tv-round.current {
-      flex: 1.35; border-color: rgba(126, 217, 87, .6);
+      border-color: rgba(126, 217, 87, .6);
       box-shadow: 0 0 0 1px rgba(126, 217, 87, .18);
       display: flex; flex-direction: column;
+      max-height: 62vh;
     }
     .tv-round h2 {
       margin: 0 0 .7vh; font-size: clamp(1rem, 1.6vw, 1.45rem);
@@ -205,11 +206,11 @@
     }
     .tv-timer-state { margin-top: .4vh; color: var(--accent); font-weight: 800; font-size: clamp(.85rem, 1.2vw, 1.1rem); }
     .tv-rank {
-      flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--line);
+      min-height: 0; max-height: 78vh; background: var(--card); border: 1px solid var(--line);
       border-radius: 16px; padding: 1vh 1vw; display: flex; flex-direction: column;
     }
     .tv-rank h2 { margin: 0 0 .6vh; font-size: clamp(1.05rem, 1.7vw, 1.5rem); }
-    .tv-rank .table-wrap { flex: 1; min-height: 0; overflow: auto; border: 0; }
+    .tv-rank .table-wrap { min-height: 0; overflow: auto; border: 0; }
     .tv-rank table { min-width: 0; font-size: clamp(.9rem, 1.35vw, 1.25rem); background: transparent; }
     .tv-rank th, .tv-rank td { padding: .7vh .4vw; }
     .tv-rank td.name { white-space: normal; }
