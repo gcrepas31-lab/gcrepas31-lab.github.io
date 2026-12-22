@@ -118,12 +118,116 @@
     .loading, .err { text-align: center; color: var(--muted); padding: 40px 12px; }
     .err { color: #ffb4a8; }
     .foot { margin-top: 16px; text-align: center; color: var(--muted); font-size: .78rem; }
+    .tv-open, .tv-full {
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-left: 8px; padding: 11px 16px; border-radius: 999px;
+      border: 1.5px solid rgba(94, 200, 240, .55);
+      background: rgba(94, 200, 240, .14);
+      color: var(--live); font-weight: 800; font-size: 1rem;
+      cursor: pointer; font-family: inherit;
+    }
+    body.tv {
+      padding: 0; overflow: hidden; height: 100vh;
+    }
+    body.tv .wrap {
+      max-width: none; height: 100vh; margin: 0;
+      padding: 1.4vh 1.5vw 1.2vh;
+      display: flex; flex-direction: column;
+    }
+    body.tv .nav { display: none; }
+    body.tv .card {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+      background: transparent; box-shadow: none; padding: 0; border-radius: 0;
+    }
+    .tv-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 1.2vh; }
+    .tv-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5vw;
+    }
+    .tv-kicker { display: flex; align-items: center; gap: 10px; }
+    .tv-kicker .chip { font-size: clamp(.8rem, 1.3vw, 1.05rem); padding: 5px 12px; }
+    .tv-title { margin: .6vh 0 0; font-size: clamp(1.6rem, 3.1vw, 2.8rem); font-weight: 800; line-height: 1.1; }
+    .tv-meta { margin: .4vh 0 0; color: var(--muted); font-size: clamp(.9rem, 1.4vw, 1.25rem); }
+    .tv-top-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .tv-round-pill {
+      border: 1px solid var(--line); border-radius: 999px;
+      padding: .7vh 1vw; font-weight: 800; letter-spacing: .04em;
+      font-size: clamp(.95rem, 1.5vw, 1.3rem);
+    }
+    .tv-round-pill strong { color: var(--accent); }
+    body.tv .tv-full { margin: 0; font-size: clamp(.85rem, 1.2vw, 1.05rem); padding: .8vh 1vw; }
+    .tv-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.2vw;
+    }
+    .tv-rounds, .tv-side { min-height: 0; display: flex; flex-direction: column; gap: 1vh; }
+    .tv-round {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 1vh 1vw; min-height: 0;
+    }
+    .tv-round.side { opacity: .88; }
+    .tv-round.current {
+      flex: 1.35; border-color: rgba(126, 217, 87, .6);
+      box-shadow: 0 0 0 1px rgba(126, 217, 87, .18);
+      display: flex; flex-direction: column;
+    }
+    .tv-round h2 {
+      margin: 0 0 .7vh; font-size: clamp(1rem, 1.6vw, 1.45rem);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tv-round.current h2 { font-size: clamp(1.2rem, 2vw, 1.8rem); color: var(--accent); }
+    .tv-round .tag { margin-left: auto; color: var(--muted); font-size: .72em; letter-spacing: .04em; }
+    .tv-matches { overflow: auto; min-height: 0; }
+    .tv-match {
+      display: grid; grid-template-columns: 5.5em 1fr auto 1fr;
+      gap: .6vw; align-items: center;
+      padding: .7vh 0; border-top: 1px solid var(--line);
+      font-size: clamp(.95rem, 1.45vw, 1.35rem);
+    }
+    .tv-round.current .tv-match { font-size: clamp(1.15rem, 1.9vw, 1.8rem); padding: 1vh 0; }
+    .tv-match .pista { color: var(--muted); font-weight: 700; font-size: .78em; }
+    .tv-match .a { text-align: right; font-weight: 700; }
+    .tv-match .b { text-align: left; font-weight: 700; }
+    .tv-match .sc { font-weight: 800; min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+    .tv-match .sc.pending { color: var(--muted); }
+    .tv-timer-box {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 1.2vh 1vw 1.4vh; text-align: center;
+    }
+    .tv-timer-label { color: var(--muted); font-weight: 800; letter-spacing: .06em; font-size: clamp(.85rem, 1.2vw, 1.1rem); }
+    .tv-timer {
+      margin: .2vh 0 0; color: var(--accent); font-weight: 800;
+      font-size: clamp(3rem, 7vw, 6.2rem); line-height: 1;
+      font-variant-numeric: tabular-nums; letter-spacing: .04em;
+    }
+    .tv-timer-state { margin-top: .4vh; color: var(--accent); font-weight: 800; font-size: clamp(.85rem, 1.2vw, 1.1rem); }
+    .tv-rank {
+      flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 1vh 1vw; display: flex; flex-direction: column;
+    }
+    .tv-rank h2 { margin: 0 0 .6vh; font-size: clamp(1.05rem, 1.7vw, 1.5rem); }
+    .tv-rank .table-wrap { flex: 1; min-height: 0; overflow: auto; border: 0; }
+    .tv-rank table { min-width: 0; font-size: clamp(.9rem, 1.35vw, 1.25rem); background: transparent; }
+    .tv-rank th, .tv-rank td { padding: .7vh .4vw; }
+    .tv-rank td.name { white-space: normal; }
+    .tv-foot {
+      display: flex; justify-content: space-between; gap: 12px;
+      color: var(--muted); font-size: clamp(.75rem, 1.1vw, .95rem);
+    }
+    @media (max-width: 959px) {
+      body.tv { overflow: auto; height: auto; }
+      body.tv .wrap { height: auto; min-height: 100vh; }
+      body.tv .tv-grid { grid-template-columns: 1fr; }
+      body.tv .tv-round.current { flex: none; }
+    }
   </style>
   <script src="../e/firebase-config.js"></script>
 </head>
 <body>
   <div class="wrap">
-    <div class="nav"><a class="back-btn" href="../eventos/#jugados"><span class="arrow" aria-hidden="true">←</span> Jugados</a></div>
+    <div class="nav">
+      <a class="back-btn" href="../eventos/#jugados"><span class="arrow" aria-hidden="true">←</span> Jugados</a>
+      <button type="button" class="tv-open" id="tvOpen">Pantalla TV</button>
+    </div>
     <div id="loading" class="loading">Cargando resultado…</div>
     <p id="err" class="err" hidden>No encontramos este resultado.</p>
     <div id="card" class="card" hidden></div>
@@ -140,13 +244,37 @@
       fallbackHref: "../eventos/#jugados",
       fallbackLabel: "Jugados",
     });
-    const id = new URLSearchParams(location.search).get("id");
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
     const cfg = window.FIXTUREGO_FIREBASE;
     const ready = cfg && cfg.apiKey && cfg.apiKey !== "YOUR_API_KEY";
     let lastPublishedAt = 0;
     let lastTimerEnds = 0;
     let lastTimerRunning = false;
     let tickTimer = null;
+    let lastData = null;
+
+    function isTvLayout() {
+      if (params.get("tv") === "1") return true;
+      if (params.get("tv") === "0") return false;
+      return window.matchMedia("(min-width: 960px)").matches;
+    }
+    function applyTvClass() {
+      document.body.classList.toggle("tv", isTvLayout());
+    }
+    function setTvParam(on) {
+      const next = new URL(location.href);
+      if (on) next.searchParams.set("tv", "1");
+      else next.searchParams.set("tv", "0");
+      location.href = next.toString();
+    }
+    document.getElementById("tvOpen").addEventListener("click", () => setTvParam(true));
+    applyTvClass();
+    window.addEventListener("resize", () => {
+      const wasTv = document.body.classList.contains("tv");
+      applyTvClass();
+      if (lastData && wasTv !== document.body.classList.contains("tv")) renderCard(lastData);
+    });
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -243,7 +371,125 @@
       const s = rem % 60;
       return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     }
+    function teamLabel(names) {
+      return (names || []).join(" - ");
+    }
+    function tvScore(p) {
+      const sc = scoreParts(p);
+      if (!sc.hasScore) return `<span class="sc pending">—</span>`;
+      return `<span class="sc">${esc(p.puntos1)} - ${esc(p.puntos2)}</span>`;
+    }
+    function tvRoundPanel(rd, d, live, kind) {
+      if (!rd) return "";
+      const st = roundStatus(rd, d, live);
+      const tag = kind === "current"
+        ? (live ? "En curso" : "Última")
+        : kind === "prev" ? "Anterior" : "Siguiente";
+      const matches = (rd.partidos || []).map((p) => `
+        <div class="tv-match">
+          <div class="pista">Pista ${esc(p.pista)}</div>
+          <div class="a">${esc(teamLabel(p.equipo1))}</div>
+          ${tvScore(p)}
+          <div class="b">${esc(teamLabel(p.equipo2))}</div>
+        </div>`).join("");
+      const dot = (live && kind === "current")
+        ? `<span class="live-dot sm" aria-hidden="true"></span>`
+        : "";
+      return `<section class="tv-round ${kind === "current" ? "current" : "side"}">
+        <h2>${dot}<span>Ronda ${esc(rd.ronda)}</span><span class="tag">${tag}</span></h2>
+        <div class="tv-matches">${matches}</div>
+      </section>`;
+    }
+    function pickTvRounds(rounds, d, live) {
+      if (!rounds.length) return { prev: null, current: null, next: null };
+      const curNum = live
+        ? Number(d.currentRound || 0)
+        : Number(rounds[rounds.length - 1].ronda || rounds.length);
+      let idx = rounds.findIndex((rd) => Number(rd.ronda) === curNum);
+      if (idx < 0) idx = live ? 0 : rounds.length - 1;
+      const current = rounds[idx] || rounds[rounds.length - 1];
+      return {
+        prev: idx > 0 ? rounds[idx - 1] : null,
+        current,
+        next: live && idx < rounds.length - 1 ? rounds[idx + 1] : null,
+      };
+    }
+    function renderTv(d, ctx) {
+      const card = document.getElementById("card");
+      const picked = pickTvRounds(ctx.rounds, d, ctx.live);
+      const timerTxt = formatTimer(lastTimerEnds, lastTimerRunning);
+      const nameHead = ctx.rankingByPairs ? "Pareja" : "Jugador";
+      const ptsHead = ctx.live ? "" : `<th class="num">Pts</th>`;
+      const rows = ctx.ranking.map((r) => {
+        const pos = r.pos || 0;
+        const ptsCell = ctx.live ? "" : `<td class="num"><strong>${r.pts ?? "—"}</strong></td>`;
+        return `<tr class="${pos <= 3 ? "top" : ""}">
+          <td class="pos">${posCell(pos)}</td>
+          <td class="name">${esc(r.nombre)}</td>
+          <td class="num">${r.pj ?? "—"}</td>
+          <td class="num">${r.g ?? "—"}</td>
+          <td class="num">${r.dif ?? "—"}</td>
+          ${ptsCell}
+        </tr>`;
+      }).join("");
+      const chip = ctx.live
+        ? `<span class="chip-live-wrap"><span class="chip live">EN VIVO</span><span class="live-dot" aria-hidden="true"></span></span>`
+        : `<span class="chip final">FINALIZADO</span>`;
+      const serie = d.serieNombre
+        ? `${esc(d.serieNombre)}${d.jornada ? " · Jornada " + esc(d.jornada) : ""} · `
+        : "";
+      card.innerHTML = `<div class="tv-shell">
+        <header class="tv-top">
+          <div>
+            <div class="tv-kicker">${chip}</div>
+            <h1 class="tv-title">${esc(d.title || "Evento")}</h1>
+            <p class="tv-meta">${serie}${ctx.metaTipo}</p>
+          </div>
+          <div class="tv-top-right">
+            ${ctx.progress ? `<div class="tv-round-pill">RONDA <strong>${esc(ctx.progress)}</strong></div>` : ""}
+            <button type="button" class="tv-full" id="tvFull">Pantalla completa</button>
+            <button type="button" class="tv-full" id="tvExit">Salir</button>
+          </div>
+        </header>
+        <div class="tv-grid">
+          <div class="tv-rounds">
+            ${tvRoundPanel(picked.prev, d, ctx.live, "prev")}
+            ${tvRoundPanel(picked.current, d, ctx.live, "current")}
+            ${tvRoundPanel(picked.next, d, ctx.live, "next")}
+          </div>
+          <aside class="tv-side">
+            <div class="tv-timer-box" id="tvTimerBox"${timerTxt ? "" : " hidden"}>
+              <div class="tv-timer-label">CRONÓMETRO</div>
+              <div class="tv-timer" id="tvTimer">${esc(timerTxt || "00:00")}</div>
+              <div class="tv-timer-state">EN CURSO</div>
+            </div>
+            <div class="tv-rank">
+              <h2>${ctx.live ? "Clasificación en vivo" : "Clasificación final"}</h2>
+              <div class="table-wrap"><table><thead><tr>
+                <th>#</th><th>${nameHead}</th>
+                <th class="num">PJ</th><th class="num">G</th><th class="num">DIF</th>${ptsHead}
+              </tr></thead><tbody>${rows}</tbody></table></div>
+            </div>
+          </aside>
+        </div>
+        <div class="tv-foot">
+          <span id="updatedLine">${ctx.live && lastPublishedAt ? esc(updatedLabel(lastPublishedAt)) : "FixtureGo"}</span>
+          <span>FixtureGo</span>
+        </div>
+      </div>`;
+      const fullBtn = document.getElementById("tvFull");
+      if (fullBtn) {
+        fullBtn.addEventListener("click", () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        });
+      }
+      const exitBtn = document.getElementById("tvExit");
+      if (exitBtn) exitBtn.addEventListener("click", () => setTvParam(false));
+    }
     function renderCard(d) {
+      lastData = d;
+      applyTvClass();
       const card = document.getElementById("card");
       card.hidden = false;
       const live = isLive(d);
@@ -268,6 +514,13 @@
       const progress = (cur && total)
         ? `${cur}/${total}`
         : (cur ? String(cur) : "");
+
+      if (isTvLayout()) {
+        renderTv(d, { live, ranking, rounds, rankingByPairs, metaTipo, progress });
+        document.title = (live ? "EN VIVO · " : "") + (d.title || "Resultado") + " · FixtureGo";
+        startTicker(live);
+        return;
+      }
 
       const nameHead = rankingByPairs ? "Pareja" : "Jugador";
       const ptsHead = live ? "" : `<th class="num">Pts</th>`;
@@ -355,24 +608,36 @@
         back.setAttribute("href", hrefWithReturn("../eventos/#vivos"));
         back.innerHTML = `<span class="arrow" aria-hidden="true">←</span> En vivo`;
       }
+      startTicker(live);
+    }
+    function startTicker(live) {
       if (tickTimer) clearInterval(tickTimer);
-      if (live) {
-        tickTimer = setInterval(() => {
-          const el = document.getElementById("updatedLine");
-          if (el && lastPublishedAt) el.textContent = updatedLabel(lastPublishedAt);
-          const tEl = document.getElementById("timerLine");
-          if (tEl) {
-            const t = formatTimer(lastTimerEnds, lastTimerRunning);
-            if (t) {
-              tEl.hidden = false;
-              tEl.textContent = "Cronómetro " + t;
-            } else {
-              tEl.hidden = true;
-              tEl.textContent = "";
-            }
+      if (!live) return;
+      tickTimer = setInterval(() => {
+        const el = document.getElementById("updatedLine");
+        if (el && lastPublishedAt) el.textContent = updatedLabel(lastPublishedAt);
+        const t = formatTimer(lastTimerEnds, lastTimerRunning);
+        const tEl = document.getElementById("timerLine");
+        if (tEl) {
+          if (t) {
+            tEl.hidden = false;
+            tEl.textContent = "Cronómetro " + t;
+          } else {
+            tEl.hidden = true;
+            tEl.textContent = "";
           }
-        }, 1000);
-      }
+        }
+        const box = document.getElementById("tvTimerBox");
+        const tvEl = document.getElementById("tvTimer");
+        if (box && tvEl) {
+          if (t) {
+            box.hidden = false;
+            tvEl.textContent = t;
+          } else {
+            box.hidden = true;
+          }
+        }
+      }, 1000);
     }
 
     if (!id || !ready) {
