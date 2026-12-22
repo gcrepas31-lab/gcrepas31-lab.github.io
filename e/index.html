@@ -595,6 +595,25 @@
       if (box) box.hidden = true;
     }
 
+    async function refreshPushNotice() {
+      const blocked = pushStateText("denied");
+      let state = "prompt";
+      try { state = await pushState(); } catch (_) { return; }
+      if (state === "granted") {
+        try { sessionStorage.removeItem("fg_push_recheck"); } catch (_) {}
+        if (msgEl && msgEl.textContent === blocked) showMsg("", false);
+        const u = auth && auth.currentUser;
+        if (fbApp && db && u) syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
+        return;
+      }
+      if (state !== "denied" || !msgEl || msgEl.hidden || msgEl.textContent !== blocked) return;
+      let already = "";
+      try { already = sessionStorage.getItem("fg_push_recheck") || ""; } catch (_) {}
+      if (already) return;
+      try { sessionStorage.setItem("fg_push_recheck", "1"); } catch (_) { return; }
+      location.reload();
+    }
+
     function showMsg(text, isErr) {
       msgEl.hidden = !text;
       msgEl.textContent = text || "";
@@ -1542,6 +1561,9 @@
         if (fbApp) await enableWebPush(fbApp, db, u.uid);
       } catch (e) {
         console.warn("notify yes", e);
+        if (e && e.code === "denied") {
+          try { sessionStorage.removeItem("fg_push_recheck"); } catch (_) {}
+        }
         showMsg(e.message || "No se pudieron activar los avisos en este teléfono.", true);
       }
     });
@@ -1603,6 +1625,11 @@
         document.getElementById("err").hidden = false;
         document.getElementById("err").textContent = e.message || "Error al cargar.";
       }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshPushNotice();
+      });
+      window.addEventListener("pageshow", () => refreshPushNotice());
 
       onAuthStateChanged(auth, async (u) => {
         if (isGoogle(u) && db) {

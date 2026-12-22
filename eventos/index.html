@@ -1578,6 +1578,7 @@
       // iPhone “Add to Home Screen” a menudo restaura DOM viejo; forzar pestaña actual
       tab = tabFromHash();
       setTab(tab, { silentHash: true });
+      refreshPushUi();
     }
 
     async function saveDatos() {
