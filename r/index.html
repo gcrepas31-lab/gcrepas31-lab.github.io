@@ -161,16 +161,16 @@
     }
     .tv-rounds, .tv-side { min-height: 0; display: flex; flex-direction: column; gap: 1vh; }
     .tv-rounds { overflow: hidden; }
+    .tv-rounds.scroll { overflow: auto; }
     .tv-round {
       background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-      padding: 1vh 1vw; min-height: 0;
+      padding: 1vh 1vw; flex: 0 0 auto;
     }
     .tv-round.side { opacity: .88; }
     .tv-round.current {
       border-color: rgba(126, 217, 87, .6);
       box-shadow: 0 0 0 1px rgba(126, 217, 87, .18);
       display: flex; flex-direction: column;
-      max-height: 62vh;
     }
     .tv-round h2 {
       margin: 0 0 .7vh; font-size: clamp(1rem, 1.6vw, 1.45rem);
@@ -178,7 +178,14 @@
     }
     .tv-round.current h2 { font-size: clamp(1.2rem, 2vw, 1.8rem); color: var(--accent); }
     .tv-round .tag { margin-left: auto; color: var(--muted); font-size: .72em; letter-spacing: .04em; }
-    .tv-matches { overflow: auto; min-height: 0; }
+    .tv-matches { overflow: visible; }
+    .tv-rounds.compact .tv-round { padding: .45vh .8vw; border-radius: 12px; }
+    .tv-rounds.compact .tv-round h2 { margin-bottom: .25vh; font-size: clamp(.9rem, 1.3vw, 1.15rem); }
+    .tv-rounds.compact .tv-round.current h2 { font-size: clamp(1rem, 1.5vw, 1.3rem); }
+    .tv-rounds.compact .tv-match,
+    .tv-rounds.compact .tv-round.current .tv-match {
+      padding: .28vh 0; font-size: clamp(.82rem, 1.15vw, 1.1rem);
+    }
     .tv-match {
       display: grid; grid-template-columns: 5.5em 1fr auto 1fr;
       gap: .6vw; align-items: center;
@@ -419,8 +426,11 @@
       if (!grid || !col) return;
       const panels = [...col.querySelectorAll(".tv-round")];
       panels.forEach((panel) => { panel.hidden = false; });
+      col.classList.remove("compact", "scroll");
       col.style.maxHeight = Math.max(160, grid.clientHeight) + "px";
-      while (col.scrollHeight > col.clientHeight + 2) {
+      const overflows = () => col.scrollHeight > col.clientHeight + 2;
+      if (overflows()) col.classList.add("compact");
+      while (overflows()) {
         const visible = panels.filter((panel) => !panel.hidden);
         if (visible.length <= 1) break;
         const current = visible.find((panel) => panel.classList.contains("current")) || visible[0];
@@ -438,6 +448,7 @@
         if (!farthest) break;
         farthest.hidden = true;
       }
+      if (overflows()) col.classList.add("scroll");
     }
     function renderTv(d, ctx) {
       const card = document.getElementById("card");
