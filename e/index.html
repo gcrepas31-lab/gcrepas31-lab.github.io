@@ -1743,7 +1743,7 @@
       const app = initializeApp(cfg);
       fbApp = app;
       auth = getAuth(app);
-      db = initializeFirestore(app);
+      db = initializeFirestore(app, {});
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
       await finishRedirect();
 

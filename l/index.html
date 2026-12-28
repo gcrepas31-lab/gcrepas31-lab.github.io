@@ -102,7 +102,7 @@
       document.getElementById("err").hidden = false;
     } else {
       const app = initializeApp(cfg);
-      db = initializeFirestore(app);
+      db = initializeFirestore(app, {});
       let snap;
       let restEvents = null;
       try {

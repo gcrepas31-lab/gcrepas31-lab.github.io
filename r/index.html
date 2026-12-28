@@ -675,7 +675,7 @@
       document.getElementById("err").hidden = false;
     } else {
       const app = initializeApp(cfg);
-      const db = initializeFirestore(app);
+      const db = initializeFirestore(app, {});
       let restTimer = null;
       async function loadResultRest() {
         const row = await restGetDoc(cfg, "event_results/" + id, "");
