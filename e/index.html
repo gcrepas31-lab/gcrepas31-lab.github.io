@@ -52,7 +52,7 @@
       padding: 3px 8px; border-radius: 999px;
     }
     #alertsBox { margin: 8px 0 4px; }
-    .wrap { max-width: 440px; margin: 0 auto; }
+    .wrap { max-width: 480px; margin: 0 auto; }
     [hidden] { display: none !important; }
 
     .nav {
@@ -93,21 +93,22 @@
       box-shadow: 0 16px 40px rgba(0,0,0,.3);
     }
     .card-brand {
-      background: #0e2a40; padding: 10px 12px;
+      background: #0e2a40; padding: 8px 8px;
       display: flex; align-items: center; justify-content: flex-start;
     }
     .hub-tabs {
-      display: flex; flex-wrap: wrap; gap: 6px; width: 100%;
+      display: flex; gap: 3px; width: 100%;
+      background: rgba(0,0,0,.12); border-radius: 999px; padding: 3px;
     }
     .hub-tabs a {
-      color: #f4f7fb; text-decoration: none; font-weight: 750; font-size: .78rem;
-      padding: 7px 10px; border-radius: 999px;
-      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+      flex: 1; min-width: 0; padding: 8px 2px; border: none; border-radius: 999px;
+      background: transparent; color: var(--muted); font-weight: 700;
+      text-decoration: none; font-size: .62rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      white-space: nowrap;
     }
     [data-theme="light"] .card-brand { background: #e7f0f7; }
-    [data-theme="light"] .hub-tabs a {
-      color: #0b1f2e; background: #fff; border-color: #d0dde8;
-    }
+    [data-theme="light"] .hub-tabs { background: rgba(11,31,46,.08); }
     .chip {
       display: inline-flex; align-items: center;
       background: var(--chip); color: #fff; font-size: .72rem; font-weight: 700;
