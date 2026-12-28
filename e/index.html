@@ -93,11 +93,21 @@
       box-shadow: 0 16px 40px rgba(0,0,0,.3);
     }
     .card-brand {
-      background: #0e2a40; padding: 10px 16px;
-      display: flex; align-items: center; justify-content: flex-end;
+      background: #0e2a40; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: flex-start;
     }
-    .card-brand .brand { font-weight: 700; font-size: .9rem; }
-    .card-brand .brand .go { color: #5ec8f0; }
+    .hub-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; width: 100%;
+    }
+    .hub-tabs a {
+      color: #f4f7fb; text-decoration: none; font-weight: 750; font-size: .78rem;
+      padding: 7px 10px; border-radius: 999px;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+    }
+    [data-theme="light"] .card-brand { background: #e7f0f7; }
+    [data-theme="light"] .hub-tabs a {
+      color: #0b1f2e; background: #fff; border-color: #d0dde8;
+    }
     .chip {
       display: inline-flex; align-items: center;
       background: var(--chip); color: #fff; font-size: .72rem; font-weight: 700;
@@ -350,7 +360,14 @@
 
     <div class="card" id="card" hidden>
       <div class="card-brand">
-        <strong class="brand">Fixture<span class="go">Go</span></strong>
+        <nav class="hub-tabs" aria-label="Secciones">
+          <a href="../eventos/#abiertos">Abiertos</a>
+          <a href="../eventos/#inscritos">Mis insc.</a>
+          <a href="../eventos/#vivos">En vivo</a>
+          <a href="../eventos/#jugados">Jugados</a>
+          <a href="../eventos/#ligas">Ligas</a>
+          <a href="../eventos/#datos">Mis datos</a>
+        </nav>
       </div>
       <div class="body">
         <div class="head-row1">
