@@ -486,7 +486,7 @@
       loadRemoteProfile, saveRemoteProfile,
     } from "../js/profile.js";
     import { restGetDoc, restList } from "../js/fsRest.js?v=1";
-    import { signInWithGoogleId } from "../js/googleAuth.js";
+    import { signInWithGoogleId, friendlyAuthError } from "../js/googleAuth.js?v=2";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
     import { afterSignupPush, notifyEventActivity, notifyOrganizerLeave } from "../js/pushEnqueue.js?v=5";
@@ -1143,10 +1143,7 @@
           if (e2 && e2.code === "auth/popup-closed-by-user") {
             showMsg("Cerraste la ventana. Probá de nuevo.", true);
           } else {
-            showMsg(
-              (e && e.message) || (e2 && e2.message) || "No se pudo iniciar sesión.",
-              true,
-            );
+            showMsg(friendlyAuthError(e2 && e2.code ? e2 : e), true);
           }
           renderAction();
         }
@@ -1641,14 +1638,11 @@
 
     document.getElementById("signOutBtn").addEventListener("click", async () => {
       await signOut(auth);
-      myStatus = null;
-      renderAction();
+      location.reload();
     });
     document.getElementById("switchBtn").addEventListener("click", async () => {
       await signOut(auth);
-      myStatus = null;
-      renderAction();
-      await loginGoogle();
+      location.reload();
     });
     async function cancelEventAsOwner() {
       const u = auth && auth.currentUser;

@@ -413,7 +413,7 @@
       loadRemoteProfile, saveRemoteProfile,
     } from "../js/profile.js";
     import { restGetDoc, restList, restQuery, querySnap, docSnap } from "../js/fsRest.js?v=1";
-    import { signInWithGoogleId } from "../js/googleAuth.js";
+    import { signInWithGoogleId, friendlyAuthError } from "../js/googleAuth.js?v=2";
     import {
       PREF_KEYS, PREF_LABELS, loadNotificationPrefs, saveNotificationPrefs,
     } from "../js/pushPrefs.js?v=3";
@@ -635,9 +635,7 @@
           if (e2 && e2.code === "auth/popup-closed-by-user") {
             showGate("Cerraste la ventana. Probá de nuevo cuando quieras.");
           } else {
-            showGate(
-              (e && e.message) || (e2 && e2.message) || "No se pudo iniciar sesión.",
-            );
+            showGate(friendlyAuthError(e2 && e2.code ? e2 : e));
           }
         }
       } finally {
@@ -1730,17 +1728,15 @@
     googleBtn.addEventListener("click", () => loginGoogle());
     document.getElementById("signOutBtn").addEventListener("click", async () => {
       await signOut(auth);
-      showGate("");
+      location.reload();
     });
     document.getElementById("switchBtn").addEventListener("click", async () => {
       await signOut(auth);
-      showGate("");
-      await loginGoogle();
+      location.reload();
     });
     document.getElementById("switchFromDatos").addEventListener("click", async () => {
       await signOut(auth);
-      showGate("");
-      await loginGoogle();
+      location.reload();
     });
     document.getElementById("saveDatosBtn").addEventListener("click", saveDatos);
     document.getElementById("editNickBtn").addEventListener("click", () => {
