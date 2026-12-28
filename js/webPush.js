@@ -41,7 +41,7 @@ export function pushStateText(state) {
     return "";
   }
   if (state === "granted") {
-    return "Este teléfono ya puede recibir avisos de tus eventos y ligas.";
+    return "Este navegador ya puede recibir avisos de tus eventos y ligas.";
   }
   if (state === "unsupported") {
     return "Este navegador no puede recibir avisos. En iPhone hace falta iOS 16.4 o superior y abrir FixtureGo desde la pantalla de inicio.";
@@ -49,7 +49,7 @@ export function pushStateText(state) {
   if (state === "missing-key") {
     return "Los avisos de la web todavía no están terminados de configurar.";
   }
-    return "Toca Activar avisos para recibirlos en este teléfono.";
+    return "Toca Activar avisos para recibirlos en este navegador.";
 }
 
 async function saveToken(db, uid, token) {
@@ -100,7 +100,7 @@ export async function enableWebPush(app, db, uid) {
     vapidKey: vapidKey(),
     serviceWorkerRegistration: registration,
   });
-  if (!token) throw new Error("No se pudo registrar este teléfono para avisos.");
+  if (!token) throw new Error("No se pudo registrar este navegador para avisos.");
   await saveToken(db, uid, token);
   try {
     onMessage(messaging, (payload) => {
