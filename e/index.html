@@ -478,7 +478,7 @@
       signInWithCredential, setPersistence, browserLocalPersistence,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, collection, getDocs, setDoc, updateDoc, deleteDoc,
+      initializeFirestore, doc, getDoc, getDocFromServer, collection, getDocs, setDoc, updateDoc, deleteDoc,
       addDoc, writeBatch, enableNetwork,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
@@ -1164,7 +1164,7 @@
             try { await enableNetwork(db); } catch (_) {}
             await sleep(700 * attempt);
           }
-          snap = await withTimeout(getDoc(doc(db, "open_events", id)), 10000);
+          snap = await withTimeout(getDocFromServer(doc(db, "open_events", id)), 12000);
           lastErr = null;
           break;
         } catch (e) {
@@ -1699,7 +1699,7 @@
       const app = initializeApp(cfg);
       fbApp = app;
       auth = getAuth(app);
-      db = getFirestore(app);
+      db = initializeFirestore(app, { experimentalForceLongPolling: true });
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
       await finishRedirect();
 

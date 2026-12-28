@@ -404,7 +404,7 @@
       signInWithCredential, setPersistence, browserLocalPersistence,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
-      getFirestore, collection, query, where, orderBy, getDocs, getDoc, doc,
+      initializeFirestore, collection, query, where, orderBy, getDocs, getDocsFromServer, getDoc, getDocFromServer, doc,
       collectionGroup, deleteDoc, updateDoc, setDoc, addDoc, enableNetwork,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
@@ -1008,12 +1008,12 @@
       try {
         const lid = (ev.localEventoId || "").trim();
         if (lid) {
-          const r = await fsRead(() => getDoc(doc(db, "event_results", lid)));
+          const r = await fsRead(() => getDocFromServer(doc(db, "event_results", lid)));
           if (r.exists() && isFinalResult(r.data())) return true;
         }
         const title = String(ev.title || "").trim();
         if (!title) return false;
-        const snap = await fsRead(() => getDocs(query(
+        const snap = await fsRead(() => getDocsFromServer(query(
           collection(db, "event_results"),
           where("title", "==", title),
         )));
@@ -1032,7 +1032,7 @@
     }
 
     async function loadLiveResults() {
-      const snap = await fsRead(() => getDocs(query(
+      const snap = await fsRead(() => getDocsFromServer(query(
         collection(db, "event_results"),
         where("live", "==", true),
       )));
@@ -1052,7 +1052,7 @@
         where("status", "==", "open"),
         orderBy("startsAtEpochMs", "asc"),
       );
-      const snap = await fsRead(() => getDocs(q));
+      const snap = await fsRead(() => getDocsFromServer(q));
       const list = [];
       const uid = auth && auth.currentUser && auth.currentUser.uid;
       for (const d of snap.docs) {
@@ -1080,13 +1080,13 @@
     async function loadMine(uid) {
       if (!uid) return [];
       const q = query(collectionGroup(db, "signups"), where("uid", "==", uid));
-      const snap = await fsRead(() => getDocs(q));
+      const snap = await fsRead(() => getDocsFromServer(q));
       const items = [];
       for (const d of snap.docs) {
         const er = d.ref.parent.parent;
         if (!er) continue;
         try {
-          const ev = await fsRead(() => getDoc(er));
+          const ev = await fsRead(() => getDocFromServer(er));
           if (!ev.exists()) continue;
           items.push({ id: ev.id, ...ev.data(), _st: d.data().status });
         } catch (e) {
@@ -1138,8 +1138,8 @@
         where("participantEmails", "array-contains", email),
       );
       const [snapV, snapP] = await Promise.all([
-        fsRead(() => getDocs(qViewer)),
-        fsRead(() => getDocs(qPart)),
+        fsRead(() => getDocsFromServer(qViewer)),
+        fsRead(() => getDocsFromServer(qPart)),
       ]);
       snapV.forEach((d) => map.set(d.id, { id: d.id, ...d.data() }));
       snapP.forEach((d) => map.set(d.id, { id: d.id, ...d.data() }));
@@ -1152,7 +1152,7 @@
         collection(db, "league_tables"),
         where("memberEmails", "array-contains", email),
       );
-      const snap = await fsRead(() => getDocs(q));
+      const snap = await fsRead(() => getDocsFromServer(q));
       const list = [];
       snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.publishedAtEpochMs || 0) - (a.publishedAtEpochMs || 0));
@@ -1705,7 +1705,7 @@
       const app = initializeApp(cfg);
       fbApp = app;
       auth = getAuth(app);
-      db = getFirestore(app);
+      db = initializeFirestore(app, { experimentalForceLongPolling: true });
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
       await finishRedirect();
       onAuthStateChanged(auth, async (u) => {

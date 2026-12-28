@@ -248,7 +248,7 @@
   </div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { initializeFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { applySavedTheme } from "../js/profile.js";
     import { tipoFixtureLabel, roundDisplayName, liveCurrentRound } from "../js/eventLabels.js?v=3";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
@@ -674,7 +674,7 @@
       document.getElementById("err").hidden = false;
     } else {
       const app = initializeApp(cfg);
-      const db = getFirestore(app);
+      const db = initializeFirestore(app, { experimentalForceLongPolling: true });
       onSnapshot(doc(db, "event_results", id), (snap) => {
         document.getElementById("loading").hidden = true;
         if (!snap.exists()) {
