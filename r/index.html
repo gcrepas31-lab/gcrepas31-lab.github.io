@@ -250,6 +250,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { initializeFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { applySavedTheme } from "../js/profile.js";
+    import { restGetDoc } from "../js/fsRest.js?v=1";
     import { tipoFixtureLabel, roundDisplayName, liveCurrentRound } from "../js/eventLabels.js?v=3";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
 
@@ -674,8 +675,28 @@
       document.getElementById("err").hidden = false;
     } else {
       const app = initializeApp(cfg);
-      const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+      const db = initializeFirestore(app);
+      let restTimer = null;
+      async function loadResultRest() {
+        const row = await restGetDoc(cfg, "event_results/" + id, "");
+        document.getElementById("loading").hidden = true;
+        if (!row.exists) {
+          document.getElementById("err").hidden = false;
+          document.getElementById("card").hidden = true;
+          return;
+        }
+        document.getElementById("err").hidden = true;
+        renderCard(row.data || {});
+        if (row.data && row.data.live && !restTimer) {
+          restTimer = setInterval(() => { loadResultRest().catch(() => {}); }, 8000);
+        }
+      }
+      const sdkWait = setTimeout(() => {
+        if (!document.getElementById("loading").hidden) loadResultRest().catch(() => {});
+      }, 8000);
       onSnapshot(doc(db, "event_results", id), (snap) => {
+        clearTimeout(sdkWait);
+        if (restTimer) { clearInterval(restTimer); restTimer = null; }
         document.getElementById("loading").hidden = true;
         if (!snap.exists()) {
           document.getElementById("err").hidden = false;
@@ -685,8 +706,11 @@
         document.getElementById("err").hidden = true;
         renderCard(snap.data());
       }, () => {
-        document.getElementById("loading").hidden = true;
-        document.getElementById("err").hidden = false;
+        clearTimeout(sdkWait);
+        loadResultRest().catch(() => {
+          document.getElementById("loading").hidden = true;
+          document.getElementById("err").hidden = false;
+        });
       });
     }
   </script>

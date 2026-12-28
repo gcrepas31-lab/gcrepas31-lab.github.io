@@ -78,6 +78,7 @@
       initializeFirestore, doc, getDocFromServer, collection, query, where, getDocsFromServer,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { applySavedTheme } from "../js/profile.js";
+    import { restGetDoc, restQuery } from "../js/fsRest.js?v=1";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
     // Push opt-in desactivado (sin Blaze). No importar pushSubs (caché rompía la página).
 
@@ -101,8 +102,28 @@
       document.getElementById("err").hidden = false;
     } else {
       const app = initializeApp(cfg);
-      db = initializeFirestore(app, { experimentalForceLongPolling: true });
-      const snap = await getDocFromServer(doc(db, "league_tables", id));
+      db = initializeFirestore(app);
+      let snap;
+      let restEvents = null;
+      try {
+        snap = await Promise.race([
+          getDocFromServer(doc(db, "league_tables", id)),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000)),
+        ]);
+      } catch (e) {
+        try {
+          const row = await restGetDoc(cfg, "league_tables/" + id, "");
+          snap = { exists: () => !!row.exists, data: () => row.data || {} };
+          restEvents = await restQuery(cfg, {
+            collectionId: "event_results",
+            filters: [{ field: "serieId", op: "EQUAL", value: id }],
+          }, "");
+        } catch (restErr) {
+          document.getElementById("loading").hidden = true;
+          document.getElementById("err").hidden = false;
+          throw restErr;
+        }
+      }
       document.getElementById("loading").hidden = true;
       if (!snap.exists()) {
         document.getElementById("err").hidden = false;
@@ -122,12 +143,16 @@
           </tr>`;
         }).join("");
 
-        const evSnap = await getDocsFromServer(query(
-          collection(db, "event_results"),
-          where("serieId", "==", id),
-        ));
         const events = [];
-        evSnap.forEach((e) => events.push({ id: e.id, ...e.data() }));
+        if (restEvents) {
+          restEvents.forEach((e) => events.push({ id: e.id, ...e.data }));
+        } else {
+          const evSnap = await getDocsFromServer(query(
+            collection(db, "event_results"),
+            where("serieId", "==", id),
+          ));
+          evSnap.forEach((e) => events.push({ id: e.id, ...e.data() }));
+        }
         events.sort((a, b) => (b.jornada || 0) - (a.jornada || 0));
         const evHtml = events.map((e) =>
           `<a href="${esc(hrefWithReturn("../r/?id=" + encodeURIComponent(e.id)))}">` +

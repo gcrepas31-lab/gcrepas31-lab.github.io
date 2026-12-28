@@ -485,6 +485,7 @@
       niceName, greetName, initial, applySavedTheme, setStoredName, getStoredName,
       loadRemoteProfile, saveRemoteProfile,
     } from "../js/profile.js";
+    import { restGetDoc, restList } from "../js/fsRest.js?v=1";
     import { signInWithGoogleId } from "../js/googleAuth.js";
     import { modalityLabelFromKey } from "../js/eventLabels.js";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
@@ -1172,7 +1173,20 @@
           if (!isConnError(e) && attempt === 0) throw e;
         }
       }
-      if (lastErr) throw lastErr;
+      if (lastErr) {
+        try {
+          const token = auth && auth.currentUser ? await auth.currentUser.getIdToken() : "";
+          const row = await restGetDoc(cfg, "open_events/" + id, token);
+          snap = {
+            exists: () => !!row.exists,
+            data: () => row.data || {},
+          };
+          lastErr = null;
+        } catch (restErr) {
+          console.warn("rest event", restErr);
+          throw lastErr;
+        }
+      }
       if (!snap.exists()) return null;
       const d = snap.data();
       const inviteToken = (d.inviteToken || "").trim();
@@ -1220,7 +1234,14 @@
       const localId = (ev.localEventoId || "").trim();
       if (!localId) return null;
       try {
-        const snap = await getDoc(doc(db, "event_results", localId));
+        let snap;
+        try {
+          snap = await withTimeout(getDoc(doc(db, "event_results", localId)), 8000);
+        } catch (sdkErr) {
+          const token = auth && auth.currentUser ? await auth.currentUser.getIdToken() : "";
+          const row = await restGetDoc(cfg, "event_results/" + localId, token);
+          snap = { exists: () => !!row.exists, id: row.id, data: () => row.data || {} };
+        }
         if (!snap.exists()) return null;
         return { id: snap.id, ...snap.data() };
       } catch (e) {
@@ -1229,16 +1250,39 @@
       }
     }
 
+    async function restToken() {
+      try {
+        return auth && auth.currentUser ? await auth.currentUser.getIdToken() : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
     async function loadSignups() {
-      const snap = await getDocs(collection(db, "open_events", eventId, "signups"));
-      const list = [];
-      snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-      return list;
+      try {
+        const snap = await withTimeout(getDocs(collection(db, "open_events", eventId, "signups")), 8000);
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        return list;
+      } catch (e) {
+        console.warn("signups sdk", e);
+        const rows = await restList(cfg, "open_events/" + eventId + "/signups", await restToken());
+        return rows.map((row) => ({ id: row.id, ...row.data }));
+      }
     }
 
     async function loadMovements() {
       try {
-        const snap = await getDocs(collection(db, "open_events", eventId, "movements"));
+        let snap;
+        try {
+          snap = await withTimeout(getDocs(collection(db, "open_events", eventId, "movements")), 8000);
+        } catch (sdkErr) {
+          const rows = await restList(cfg, "open_events/" + eventId + "/movements", await restToken());
+          return rows
+            .map((row) => ({ id: row.id, ...row.data }))
+            .sort((a, b) => (b.atEpochMs || 0) - (a.atEpochMs || 0))
+            .slice(0, 40);
+        }
         const list = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
         return list.sort((a, b) => (b.atEpochMs || 0) - (a.atEpochMs || 0)).slice(0, 40);
@@ -1699,7 +1743,7 @@
       const app = initializeApp(cfg);
       fbApp = app;
       auth = getAuth(app);
-      db = initializeFirestore(app, { experimentalForceLongPolling: true });
+      db = initializeFirestore(app);
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
       await finishRedirect();
 
