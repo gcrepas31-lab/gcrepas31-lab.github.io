@@ -332,6 +332,7 @@
     .notify-row input { width: 20px; height: 20px; accent-color: var(--accent); }
 
     .err-page { color: var(--danger); text-align: center; margin-top: 40px; }
+    #retryWrap { margin-top: 12px; }
     .msg { margin-top: 10px; font-size: .9rem; }
     .msg.ok { color: var(--accent); }
     .msg.err { color: var(--danger); }
@@ -358,6 +359,9 @@
 
     <div id="loading" class="loading">Cargando evento…</div>
     <p class="err-page" id="err" hidden>No encontramos este evento.</p>
+    <p class="err-page" id="retryWrap" hidden>
+      <button type="button" class="btn" id="retryLoadBtn">Reintentar</button>
+    </p>
 
     <div class="card" id="card" hidden>
       <div class="card-brand">
@@ -475,7 +479,7 @@
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, collection, getDocs, setDoc, updateDoc, deleteDoc,
-      addDoc, writeBatch,
+      addDoc, writeBatch, enableNetwork,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
       niceName, greetName, initial, applySavedTheme, setStoredName, getStoredName,
@@ -515,6 +519,75 @@
       try { return localStorage.getItem(inviteAccessKey(id)) || ""; } catch (_) { return ""; }
     }
     if (eventId && inviteFromUrl) grantInviteAccess(eventId, inviteFromUrl);
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    function isConnError(e) {
+      const msg = String((e && (e.code || e.message)) || e || "");
+      return /offline|unavailable|network|timeout|failed to get/i.test(msg);
+    }
+    function friendlyLoadError(e) {
+      if (isConnError(e)) {
+        return "No se pudo conectar para cargar el evento. Revisá internet y tocá Reintentar.";
+      }
+      return (e && e.message) || "Error al cargar.";
+    }
+    async function withTimeout(promise, ms) {
+      let timer = null;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("timeout")), ms);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    function decodeShareSnapshot(raw, expectedId) {
+      if (!raw || !expectedId) return null;
+      try {
+        let b64 = String(raw).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const parts = new TextDecoder().decode(bytes).split("|");
+        if (parts.length < 11 || parts[0] !== expectedId) return null;
+        const closes = parts[13] ? Number(parts[13]) : 0;
+        return {
+          id: parts[0],
+          type: parts[1] || "americana",
+          modality: parts[2] || "",
+          title: parts[3] || "Evento",
+          startsAt: Number(parts[4]) || 0,
+          capacity: Number(parts[5]) || 0,
+          minConfirmed: Number(parts[6]) || 0,
+          joined: Number(parts[7]) || 0,
+          waitlist: Number(parts[8]) || 0,
+          zone: parts[9] || "",
+          venue: parts[10] || "",
+          status: "open",
+          closesAt: closes > 0 ? closes : null,
+          localEventoId: "",
+          serieNombre: "",
+          jornada: 0,
+          visibility: inviteFromUrl ? "invite" : "public",
+          inviteToken: inviteFromUrl || null,
+          ownerUid: "",
+          allowedEmails: [],
+          fromSnapshot: true,
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+    function showRetry(on) {
+      const wrap = document.getElementById("retryWrap");
+      if (wrap) wrap.hidden = !on;
+    }
+    const shareSnap = decodeShareSnapshot(params.get("d"), eventId);
 
     const cfg = window.FIXTUREGO_FIREBASE;
     const ready = cfg && cfg.apiKey && cfg.apiKey !== "YOUR_API_KEY" && cfg.projectId;
@@ -1083,7 +1156,23 @@
     }
 
     async function loadEvent(id) {
-      const snap = await getDoc(doc(db, "open_events", id));
+      let snap = null;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          if (attempt > 0) {
+            try { await enableNetwork(db); } catch (_) {}
+            await sleep(700 * attempt);
+          }
+          snap = await withTimeout(getDoc(doc(db, "open_events", id)), 10000);
+          lastErr = null;
+          break;
+        } catch (e) {
+          lastErr = e;
+          if (!isConnError(e) && attempt === 0) throw e;
+        }
+      }
+      if (lastErr) throw lastErr;
       if (!snap.exists()) return null;
       const d = snap.data();
       const inviteToken = (d.inviteToken || "").trim();
@@ -1614,12 +1703,33 @@
       try { await setPersistence(auth, browserLocalPersistence); } catch (_) {}
       await finishRedirect();
 
-      try {
-        eventState = await loadEvent(eventId);
+      document.getElementById("retryLoadBtn").addEventListener("click", () => location.reload());
+
+      if (shareSnap) {
+        eventState = shareSnap;
         document.getElementById("loading").hidden = true;
-        if (!eventState) {
-          document.getElementById("err").hidden = false;
+        document.getElementById("card").hidden = false;
+        fillEvent(shareSnap);
+        const roster = document.getElementById("rosterList");
+        if (roster) roster.innerHTML = "<li>Cargando inscriptos…</li>";
+      }
+
+      try {
+        const live = await loadEvent(eventId);
+        document.getElementById("loading").hidden = true;
+        showRetry(false);
+        if (!live) {
+          if (!shareSnap) {
+            document.getElementById("err").hidden = false;
+          } else {
+            document.getElementById("err").hidden = false;
+            document.getElementById("err").textContent =
+              "No se pudo actualizar el evento. Los datos del enlace pueden estar desactualizados.";
+            showRetry(true);
+          }
         } else {
+          eventState = live;
+          document.getElementById("err").hidden = true;
           resultState = await loadResultForEvent(eventState);
           document.getElementById("card").hidden = false;
           fillEvent(eventState);
@@ -1629,7 +1739,13 @@
         console.error(e);
         document.getElementById("loading").hidden = true;
         document.getElementById("err").hidden = false;
-        document.getElementById("err").textContent = e.message || "Error al cargar.";
+        document.getElementById("err").textContent = shareSnap
+          ? "Se muestra el enlace, pero no se pudo actualizar la lista. " + friendlyLoadError(e)
+          : friendlyLoadError(e);
+        showRetry(true);
+        if (shareSnap) {
+          document.getElementById("card").hidden = false;
+        }
       }
 
       document.addEventListener("visibilitychange", () => {
@@ -1647,8 +1763,8 @@
           }
           if (fbApp) syncWebPushIfAllowed(fbApp, db, u.uid).catch(() => {});
         }
-        if (eventState) await refreshMineAndRoster();
-        else renderAction();
+        if (eventState && !eventState.fromSnapshot) await refreshMineAndRoster();
+        else if (!eventState) renderAction();
       });
     }
   </script>

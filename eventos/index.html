@@ -405,7 +405,7 @@
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
       getFirestore, collection, query, where, orderBy, getDocs, getDoc, doc,
-      collectionGroup, deleteDoc, updateDoc, setDoc, addDoc,
+      collectionGroup, deleteDoc, updateDoc, setDoc, addDoc, enableNetwork,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
       niceName, greetName, initial, getStoredName, setStoredName,
@@ -967,19 +967,56 @@
       }
     }
 
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    function isConnError(e) {
+      const msg = String((e && (e.code || e.message)) || e || "");
+      return /offline|unavailable|network|timeout|failed to get/i.test(msg);
+    }
+    function friendlyLoadError(e) {
+      if (isConnError(e)) {
+        return "No se pudo conectar para cargar los datos. Revisá internet y tocá Reintentar.";
+      }
+      return (e && e.message) || "Error al cargar.";
+    }
+    async function withTimeout(promise, ms) {
+      let timer = null;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("timeout")), ms);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    async function fsRead(factory) {
+      try {
+        return await withTimeout(factory(), 12000);
+      } catch (e) {
+        if (!isConnError(e)) throw e;
+        try { await enableNetwork(db); } catch (_) {}
+        await sleep(800);
+        return await withTimeout(factory(), 15000);
+      }
+    }
+
     async function eventAlreadyHasResult(ev) {
       try {
         const lid = (ev.localEventoId || "").trim();
         if (lid) {
-          const r = await getDoc(doc(db, "event_results", lid));
+          const r = await fsRead(() => getDoc(doc(db, "event_results", lid)));
           if (r.exists() && isFinalResult(r.data())) return true;
         }
         const title = String(ev.title || "").trim();
         if (!title) return false;
-        const snap = await getDocs(query(
+        const snap = await fsRead(() => getDocs(query(
           collection(db, "event_results"),
           where("title", "==", title),
-        ));
+        )));
         if (snap.empty) return false;
         const serieId = (ev.serieId || "").trim();
         return snap.docs.some((d) => {
@@ -995,10 +1032,10 @@
     }
 
     async function loadLiveResults() {
-      const snap = await getDocs(query(
+      const snap = await fsRead(() => getDocs(query(
         collection(db, "event_results"),
         where("live", "==", true),
-      ));
+      )));
       const list = [];
       snap.forEach((d) => {
         const data = d.data() || {};
@@ -1015,7 +1052,7 @@
         where("status", "==", "open"),
         orderBy("startsAtEpochMs", "asc"),
       );
-      const snap = await getDocs(q);
+      const snap = await fsRead(() => getDocs(q));
       const list = [];
       const uid = auth && auth.currentUser && auth.currentUser.uid;
       for (const d of snap.docs) {
@@ -1043,13 +1080,13 @@
     async function loadMine(uid) {
       if (!uid) return [];
       const q = query(collectionGroup(db, "signups"), where("uid", "==", uid));
-      const snap = await getDocs(q);
+      const snap = await fsRead(() => getDocs(q));
       const items = [];
       for (const d of snap.docs) {
         const er = d.ref.parent.parent;
         if (!er) continue;
         try {
-          const ev = await getDoc(er);
+          const ev = await fsRead(() => getDoc(er));
           if (!ev.exists()) continue;
           items.push({ id: ev.id, ...ev.data(), _st: d.data().status });
         } catch (e) {
@@ -1100,7 +1137,10 @@
         collection(db, "event_results"),
         where("participantEmails", "array-contains", email),
       );
-      const [snapV, snapP] = await Promise.all([getDocs(qViewer), getDocs(qPart)]);
+      const [snapV, snapP] = await Promise.all([
+        fsRead(() => getDocs(qViewer)),
+        fsRead(() => getDocs(qPart)),
+      ]);
       snapV.forEach((d) => map.set(d.id, { id: d.id, ...d.data() }));
       snapP.forEach((d) => map.set(d.id, { id: d.id, ...d.data() }));
       return [...map.values()].sort((a, b) => (b.fechaEpochMs || 0) - (a.fechaEpochMs || 0));
@@ -1112,7 +1152,7 @@
         collection(db, "league_tables"),
         where("memberEmails", "array-contains", email),
       );
-      const snap = await getDocs(q);
+      const snap = await fsRead(() => getDocs(q));
       const list = [];
       snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.publishedAtEpochMs || 0) - (a.publishedAtEpochMs || 0));
@@ -1540,7 +1580,11 @@
             '<a href="' + link + '" target="_blank" rel="noopener">Crear índice en Firebase</a>' +
             "<br><br>Cuando diga Enabled, recargá.";
         } else {
-          listEl.textContent = (e && e.message) || "Error al cargar.";
+          listEl.innerHTML =
+            friendlyLoadError(e) +
+            '<br><br><button type="button" class="btn" id="retryLoadBtn">Reintentar</button>';
+          const retryBtn = document.getElementById("retryLoadBtn");
+          if (retryBtn) retryBtn.addEventListener("click", () => refresh());
         }
       } finally {
         if (stillCurrent(seq, expectedTab)) {
@@ -1647,6 +1691,9 @@
     });
     window.addEventListener("pageshow", (e) => {
       if (e.persisted || isStandaloneApp()) resumeFromBackground();
+    });
+    window.addEventListener("online", () => {
+      if (booted && auth && isGoogle(auth.currentUser) && !appEl.hidden) refresh();
     });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") resumeFromBackground();
