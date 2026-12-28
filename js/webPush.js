@@ -65,6 +65,21 @@ async function saveToken(db, uid, token) {
   );
 }
 
+async function showGrouped(registration, payload) {
+  if (typeof window.fixtureGoShowGroupedPush !== "function") {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "/js/pushGroup.js?v=1";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  if (typeof window.fixtureGoShowGroupedPush === "function") {
+    await window.fixtureGoShowGroupedPush(registration, payload);
+  }
+}
+
 export async function enableWebPush(app, db, uid) {
   const state = await pushState();
   if (state === "ios-home" || state === "denied" || state === "unsupported" || state === "missing-key") {
@@ -89,14 +104,9 @@ export async function enableWebPush(app, db, uid) {
   await saveToken(db, uid, token);
   try {
     onMessage(messaging, (payload) => {
-      const title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || "FixtureGo";
       const body = (payload.notification && payload.notification.body) || (payload.data && payload.data.body) || "";
       if (!body || Notification.permission !== "granted") return;
-      registration.showNotification(title, {
-        body,
-        icon: "/logo-fixturego.jpg",
-        data: payload.data || {},
-      });
+      showGrouped(registration, payload);
     });
   } catch (_) {}
   return token;

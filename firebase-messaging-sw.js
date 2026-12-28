@@ -1,18 +1,4 @@
 /* global importScripts, firebase */
-importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging-compat.js");
-
-firebase.initializeApp({
-  apiKey: "AIzaSyDmfzSZVb1_B4e6YsFfBL1DfjqFBLB0isQ",
-  authDomain: "fixturego.firebaseapp.com",
-  projectId: "fixturego",
-  storageBucket: "fixturego.firebasestorage.app",
-  messagingSenderId: "521928350799",
-  appId: "1:521928350799:web:81696ed88a708a4d8d5e3a",
-});
-
-firebase.messaging();
-
 function pushTarget(notification) {
   const data = (notification && notification.data) || {};
   const fcm = data.FCM_MSG || data;
@@ -51,4 +37,26 @@ self.addEventListener("notificationclick", (event) => {
       return undefined;
     }),
   );
+});
+
+importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging-compat.js");
+importScripts("/js/pushGroup.js?v=1");
+
+firebase.initializeApp({
+  apiKey: "AIzaSyDmfzSZVb1_B4e6YsFfBL1DfjqFBLB0isQ",
+  authDomain: "fixturego.firebaseapp.com",
+  projectId: "fixturego",
+  storageBucket: "fixturego.firebasestorage.app",
+  messagingSenderId: "521928350799",
+  appId: "1:521928350799:web:81696ed88a708a4d8d5e3a",
+});
+
+const messaging = firebase.messaging();
+
+messaging.onBackgroundMessage((payload) => {
+  // Con payload de notificación el navegador ya la muestra. Los avisos nuevos llegan solo con datos.
+  if (payload && payload.notification) return undefined;
+  if (typeof self.fixtureGoShowGroupedPush !== "function") return undefined;
+  return self.fixtureGoShowGroupedPush(self.registration, payload);
 });
