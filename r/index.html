@@ -178,6 +178,7 @@
     }
     .tv-round.current h2 { font-size: clamp(1.2rem, 2vw, 1.8rem); color: var(--accent); }
     .tv-round .tag { margin-left: auto; color: var(--muted); font-size: .72em; letter-spacing: .04em; }
+    .tv-rest { margin-top: .6vh; color: var(--muted); font-size: clamp(.85rem, 1.3vw, 1.15rem); font-weight: 650; }
     .tv-matches { overflow: visible; }
     .tv-rounds.compact .tv-round { padding: .45vh .8vw; border-radius: 12px; }
     .tv-rounds.compact .tv-round h2 { margin-bottom: .25vh; font-size: clamp(.9rem, 1.3vw, 1.15rem); }
@@ -251,7 +252,7 @@
     import { initializeFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { applySavedTheme } from "../js/profile.js";
     import { restGetDoc } from "../js/fsRest.js?v=1";
-    import { tipoFixtureLabel, roundDisplayName, liveCurrentRound } from "../js/eventLabels.js?v=3";
+    import { tipoFixtureLabel, roundDisplayName, liveCurrentRound } from "../js/eventLabels.js?v=4";
     import { applyBackButton, hrefWithReturn } from "../js/navBack.js?v=3";
 
     applySavedTheme();
@@ -415,12 +416,17 @@
           ${tvScore(p)}
           <div class="b">${esc(teamLabel(p.equipo2))}</div>
         </div>`).join("");
+      const descansan = Array.isArray(rd.descansan) ? rd.descansan.filter(Boolean) : [];
+      const restHtml = descansan.length
+        ? `<div class="tv-rest">Descansan: ${esc(descansan.join(", "))}</div>`
+        : "";
       const dot = (live && focused)
         ? `<span class="live-dot sm" aria-hidden="true"></span>`
         : "";
       return `<section class="tv-round ${focused ? "current" : "side"}" data-round="${esc(rd.ronda)}">
         <h2>${dot}<span>${esc(roundDisplayName(rd, d))}</span><span class="tag">${tag}</span></h2>
         <div class="tv-matches">${matches}</div>
+        ${restHtml}
       </section>`;
     }
     function fitTvRounds() {
@@ -586,6 +592,10 @@
             </div>
           </div>`;
         }).join("");
+        const descansan = Array.isArray(rd.descansan) ? rd.descansan.filter(Boolean) : [];
+        const restHtml = descansan.length
+          ? `<div class="match-pista">Descansan: ${esc(descansan.join(", "))}</div>`
+          : "";
         const dot = (live && st === "current")
           ? `<span class="live-dot sm" aria-hidden="true"></span>`
           : "";
@@ -593,6 +603,7 @@
           <summary>${dot}<span>${esc(roundDisplayName(rd, d))}</span>
             <span class="round-tag">${tag}</span></summary>
           ${matches}
+          ${restHtml}
         </details>`;
       }).join("");
 

@@ -14,6 +14,8 @@ const MODALITY_WIRE_LABEL = {
   mixed_rotating: "Mixta rotativa",
   custom: "Personalizada",
   ladder: "Escalera",
+  mexicana: "Mexicana",
+  mixicana: "Mixicana",
 };
 
 /** TipoFixture.name y alias legacy que a veces llegan del publisher / series. */
@@ -24,6 +26,8 @@ const TIPO_FIXTURE_LABEL = {
   AMERICANA_MIXTA_ROTATIVA: "Mixta rotativa",
   AMERICANA_PERSONALIZADA: "Personalizada",
   AMERICANA_ESCALERA: "Escalera",
+  AMERICANA_MEXICANA: "Mexicana",
+  AMERICANA_MIXICANA: "Mixicana",
   TORNEO: "Torneo",
   // Enum-ish / modality upper
   ALL_VS_ALL: "Todos vs todos",
@@ -32,6 +36,8 @@ const TIPO_FIXTURE_LABEL = {
   MIXED_ROTATING: "Mixta rotativa",
   CUSTOM: "Personalizada",
   LADDER: "Escalera",
+  MEXICANA: "Mexicana",
+  MIXICANA: "Mixicana",
   // Alias históricos (TipoEventoRegistry / series viejas)
   AMERICA_TODOS_VS_TODOS: "Todos vs todos",
   AMERICANO: "Todos vs todos",
