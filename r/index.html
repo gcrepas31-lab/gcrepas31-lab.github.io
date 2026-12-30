@@ -157,7 +157,7 @@
     body.tv .tv-full { margin: 0; font-size: clamp(.85rem, 1.2vw, 1.05rem); padding: .8vh 1vw; }
     .tv-grid {
       flex: 1; min-height: 0; align-items: stretch;
-      display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.2vw;
+      display: grid; grid-template-columns: .92fr 1.08fr; gap: 1.2vw;
     }
     .tv-rounds, .tv-side { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 1vh; }
     .tv-rounds { overflow: auto; }
@@ -220,9 +220,9 @@
     }
     .tv-rank h2 { margin: 0 0 .6vh; font-size: clamp(1.05rem, 1.7vw, 1.5rem); }
     .tv-rank .table-wrap { flex: 1; min-height: 0; overflow: auto; border: 0; }
-    .tv-rank table { min-width: 0; font-size: clamp(.9rem, 1.35vw, 1.25rem); background: transparent; }
-    .tv-rank th, .tv-rank td { padding: .7vh .4vw; }
-    .tv-rank td.name { white-space: normal; }
+    .tv-rank table { min-width: 0; width: 100%; font-size: clamp(.78rem, 1.05vw, 1.08rem); background: transparent; }
+    .tv-rank th, .tv-rank td { padding: .55vh .22vw; }
+    .tv-rank td.name { white-space: nowrap; }
     .tv-foot {
       display: flex; justify-content: space-between; gap: 12px;
       color: var(--muted); font-size: clamp(.75rem, 1.1vw, .95rem);
@@ -447,23 +447,38 @@
         }
       }
     }
-    function renderTv(d, ctx) {
-      const card = document.getElementById("card");
-      const timerTxt = formatTimer(lastTimerEnds, lastTimerRunning);
-      const nameHead = ctx.rankingByPairs ? "Pareja" : "Jugador";
-      const ptsHead = ctx.live ? "" : `<th class="num">Pts</th>`;
-      const rows = ctx.ranking.map((r) => {
+    function rankingHeadHtml(nameHead, live) {
+      const ptsHead = live ? "" : `<th class="num">Pts</th>`;
+      return `<th>#</th><th>${nameHead}</th>
+        <th class="num">PJ</th><th class="num">G</th><th class="num">E</th><th class="num">P</th>
+        <th class="num">PF</th><th class="num">PC</th><th class="num">DIF</th>${ptsHead}`;
+    }
+    function rankingRowsHtml(ranking, live, nameClass) {
+      return ranking.map((r) => {
         const pos = r.pos || 0;
-        const ptsCell = ctx.live ? "" : `<td class="num"><strong>${r.pts ?? "—"}</strong></td>`;
+        const ptsCell = live ? "" : `<td class="num"><strong>${r.pts ?? "—"}</strong></td>`;
+        const nameTd = nameClass
+          ? `<td class="${nameClass}">${esc(r.nombre)}</td>`
+          : `<td>${esc(r.nombre)}</td>`;
         return `<tr class="${pos <= 3 ? "top" : ""}">
           <td class="pos">${posCell(pos)}</td>
-          <td class="name">${esc(r.nombre)}</td>
+          ${nameTd}
           <td class="num">${r.pj ?? "—"}</td>
           <td class="num">${r.g ?? "—"}</td>
+          <td class="num">${r.e ?? "—"}</td>
+          <td class="num">${r.p ?? "—"}</td>
+          <td class="num">${r.pf ?? "—"}</td>
+          <td class="num">${r.pc ?? "—"}</td>
           <td class="num">${r.dif ?? "—"}</td>
           ${ptsCell}
         </tr>`;
       }).join("");
+    }
+    function renderTv(d, ctx) {
+      const card = document.getElementById("card");
+      const timerTxt = formatTimer(lastTimerEnds, lastTimerRunning);
+      const nameHead = ctx.rankingByPairs ? "Pareja" : "Jugador";
+      const rows = rankingRowsHtml(ctx.ranking, ctx.live, "name");
       const chip = ctx.live
         ? `<span class="chip-live-wrap"><span class="chip live">EN VIVO</span><span class="live-dot" aria-hidden="true"></span></span>`
         : `<span class="chip final">FINALIZADO</span>`;
@@ -496,8 +511,7 @@
             <div class="tv-rank">
               <h2>${ctx.live ? "Clasificación en vivo" : "Clasificación final"}</h2>
               <div class="table-wrap"><table><thead><tr>
-                <th>#</th><th>${nameHead}</th>
-                <th class="num">PJ</th><th class="num">G</th><th class="num">DIF</th>${ptsHead}
+                ${rankingHeadHtml(nameHead, ctx.live)}
               </tr></thead><tbody>${rows}</tbody></table></div>
             </div>
           </aside>
@@ -559,23 +573,7 @@
       }
 
       const nameHead = rankingByPairs ? "Pareja" : "Jugador";
-      const ptsHead = live ? "" : `<th class="num">Pts</th>`;
-      let rows = ranking.map((r) => {
-        const pos = r.pos || 0;
-        const ptsCell = live ? "" : `<td class="num"><strong>${r.pts ?? "—"}</strong></td>`;
-        return `<tr class="${pos <= 3 ? "top" : ""}">
-          <td class="pos">${posCell(pos)}</td>
-          <td>${esc(r.nombre)}</td>
-          <td class="num">${r.pj ?? "—"}</td>
-          <td class="num">${r.g ?? "—"}</td>
-          <td class="num">${r.e ?? "—"}</td>
-          <td class="num">${r.p ?? "—"}</td>
-          <td class="num">${r.pf ?? "—"}</td>
-          <td class="num">${r.pc ?? "—"}</td>
-          <td class="num">${r.dif ?? "—"}</td>
-          ${ptsCell}
-        </tr>`;
-      }).join("");
+      let rows = rankingRowsHtml(ranking, live, "");
 
       let roundsHtml = rounds.map((rd) => {
         const st = roundStatus(rd, d, live);
@@ -636,9 +634,7 @@
         timerHtml +
         `<h2>${h2}</h2>` +
         `<div class="table-wrap"><table><thead><tr>
-          <th>#</th><th>${nameHead}</th>
-          <th class="num">PJ</th><th class="num">G</th><th class="num">E</th><th class="num">P</th>
-          <th class="num">PF</th><th class="num">PC</th><th class="num">DIF</th>${ptsHead}
+          ${rankingHeadHtml(nameHead, live)}
         </tr></thead><tbody>${rows}</tbody></table></div>` +
         (roundsHtml ? `<h2>Resultados por rondas</h2>${roundsHtml}` : "") +
         `<p class="foot">FixtureGo</p>`;
