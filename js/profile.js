@@ -99,6 +99,81 @@ export async function loadRemoteProfile(db, u, { getDoc, doc } = {}) {
   return niceName(u);
 }
 
+/**
+ * Actualiza el nick en las inscripciones abiertas de ESA cuenta.
+ * Invitados sin Google no se tocan. Eventos cerrados conservan el nombre histórico.
+ * @returns {Promise<number>} cuántas plazas se reescribieron
+ */
+export async function syncOpenSignupDisplayNames(db, u, name, fs = {}) {
+  const n = String(name || "").trim().slice(0, 79);
+  if (!n || !db || !u || !u.uid) return 0;
+  const {
+    collectionGroup, query, where, getDocs, getDoc, updateDoc,
+  } = fs;
+  if (!collectionGroup || !query || !where || !getDocs || !getDoc || !updateDoc) {
+    return 0;
+  }
+  const email = String(u.email || "").trim().toLowerCase();
+  const seen = new Set();
+  const docs = [];
+
+  async function collect(q) {
+    const snap = await getDocs(q);
+    snap.forEach((d) => {
+      const path = (d.ref && d.ref.path) || d.id;
+      if (seen.has(path)) return;
+      seen.add(path);
+      docs.push(d);
+    });
+  }
+
+  try {
+    await collect(query(collectionGroup(db, "signups"), where("uid", "==", u.uid)));
+  } catch (e) {
+    console.warn("syncOpenSignupDisplayNames uid", e);
+  }
+  if (email) {
+    try {
+      await collect(query(collectionGroup(db, "signups"), where("email", "==", email)));
+    } catch (e) {
+      console.warn("syncOpenSignupDisplayNames email", e);
+    }
+  }
+
+  let updated = 0;
+  for (const d of docs) {
+    const data = d.data() || {};
+    const current = String(data.displayName || "").trim();
+    if (current === n) continue;
+    const parent = d.ref && d.ref.parent && d.ref.parent.parent;
+    if (!parent) continue;
+    try {
+      const ev = await getDoc(parent);
+      if (!ev.exists()) continue;
+      if (String((ev.data() || {}).status || "open") !== "open") continue;
+      await updateDoc(d.ref, { displayName: n });
+      updated += 1;
+    } catch (e) {
+      console.warn("syncOpenSignupDisplayNames write", d.ref && d.ref.path, e);
+    }
+  }
+  return updated;
+}
+
+/** Si la plaza es tuya y hay nick de perfil, mostralo; invitados quedan con el nombre del apunte. */
+export function preferProfileNickOnSignup(signup, u, profileNick) {
+  if (!signup) return signup;
+  const nick = String(profileNick || "").trim().slice(0, 79);
+  if (!nick || !u || u.isAnonymous) return signup;
+  const email = String(u.email || "").trim().toLowerCase();
+  const signupEmail = String(signup.email || "").trim().toLowerCase();
+  const mine = signup.uid === u.uid || signup.id === u.uid
+    || (email && signupEmail && email === signupEmail);
+  if (!mine) return signup;
+  if (String(signup.displayName || "").trim() === nick) return signup;
+  return { ...signup, displayName: nick };
+}
+
 /** Guarda nick en Firestore + localStorage por email. */
 export async function saveRemoteProfile(db, u, name, { setDoc, doc } = {}) {
   const n = String(name || "").trim().slice(0, 79);

@@ -479,12 +479,12 @@
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
       initializeFirestore, doc, getDoc, getDocFromServer, collection, getDocs, setDoc, updateDoc, deleteDoc,
-      addDoc, writeBatch, enableNetwork,
+      addDoc, writeBatch, enableNetwork, collectionGroup, query, where,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
       niceName, greetName, initial, applySavedTheme, setStoredName, getStoredName,
-      loadRemoteProfile, saveRemoteProfile,
-    } from "../js/profile.js";
+      loadRemoteProfile, saveRemoteProfile, syncOpenSignupDisplayNames, preferProfileNickOnSignup,
+    } from "../js/profile.js?v=5";
     import { restGetDoc, restList } from "../js/fsRest.js?v=1";
     import { signInWithGoogleId, friendlyAuthError } from "../js/googleAuth.js?v=2";
     import { modalityLabelFromKey } from "../js/eventLabels.js?v=4";
@@ -1400,8 +1400,39 @@
       }
     }
 
+    function signupNickFs() {
+      return { collectionGroup, query, where, getDocs, getDoc, updateDoc };
+    }
+
+    async function backfillOwnSignupNick(signups) {
+      const u = auth && auth.currentUser;
+      if (!isGoogle(u) || !eventState || eventState.status !== "open") return signups;
+      const nick = (getStoredName(u.email) || "").trim().slice(0, 79);
+      if (!nick) return signups;
+      const email = (u.email || "").trim().toLowerCase();
+      const mine = (signups || []).find((s) =>
+        s.uid === u.uid || s.id === u.uid ||
+        (email && s.email && String(s.email).toLowerCase() === email)
+      );
+      if (mine && String(mine.displayName || "").trim() !== nick) {
+        const signupId = mine.id || mine.uid;
+        try {
+          await updateDoc(doc(db, "open_events", eventId, "signups", signupId), {
+            displayName: nick,
+          });
+          mine.displayName = nick;
+        } catch (e) {
+          console.warn("backfillOwnSignupNick", e);
+        }
+      }
+      syncOpenSignupDisplayNames(db, u, nick, signupNickFs()).catch((e) =>
+        console.warn("syncOpenSignupDisplayNames", e),
+      );
+      return (signups || []).map((s) => preferProfileNickOnSignup(s, u, nick));
+    }
+
     async function refreshMineAndRoster() {
-      const signups = await loadSignups();
+      const signups = await backfillOwnSignupNick(await loadSignups());
       await syncCountsFromSignups(signups);
       renderRoster(signups);
       renderMovements(await loadMovements());
@@ -1531,6 +1562,9 @@
           joinedAtEpochMs: window.__mineJoinedAt || Date.now(),
         });
         window.__mineDisplayName = name;
+        await syncOpenSignupDisplayNames(db, u, name, signupNickFs()).catch((e) =>
+          console.warn("syncOpenSignupDisplayNames", e),
+        );
         await refreshMineAndRoster();
         showMsg("Nombre actualizado en la lista.", false);
       } catch (e) {
@@ -1796,6 +1830,12 @@
         if (isGoogle(u) && db) {
           try {
             await loadRemoteProfile(db, u, { getDoc, doc });
+            const nick = getStoredName(u.email);
+            if (nick) {
+              await syncOpenSignupDisplayNames(db, u, nick, signupNickFs()).catch((se) =>
+                console.warn("syncOpenSignupDisplayNames", se),
+              );
+            }
           } catch (e) {
             console.warn("profile", e);
           }
