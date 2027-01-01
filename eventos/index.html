@@ -410,8 +410,8 @@
     import {
       niceName, greetName, initial, getStoredName, setStoredName,
       applySavedTheme, setTheme, getTheme,
-      loadRemoteProfile, saveRemoteProfile,
-    } from "../js/profile.js";
+      loadRemoteProfile, saveRemoteProfile, syncOpenSignupDisplayNames,
+    } from "../js/profile.js?v=5";
     import { restGetDoc, restList, restQuery, querySnap, docSnap } from "../js/fsRest.js?v=1";
     import { signInWithGoogleId, friendlyAuthError } from "../js/googleAuth.js?v=2";
     import {
@@ -596,6 +596,19 @@
       }
     });
 
+    function signupNickFs() {
+      return { collectionGroup, query, where, getDocs, getDoc, updateDoc };
+    }
+
+    async function backfillSignupNicks(u, name) {
+      if (!u || !db || !name) return;
+      try {
+        await syncOpenSignupDisplayNames(db, u, name, signupNickFs());
+      } catch (e) {
+        console.warn("backfillSignupNicks", e);
+      }
+    }
+
     async function syncProfileForUser(u) {
       if (!u || !db) return;
       try {
@@ -604,6 +617,7 @@
         console.warn("syncProfile", e);
       }
       showApp(u);
+      await backfillSignupNicks(u, getStoredName(u.email));
     }
 
     async function finishRedirect() {
@@ -1715,6 +1729,7 @@
         } catch (e) {
           console.warn(e);
         }
+        await backfillSignupNicks(u, name);
         setTheme(document.getElementById("themeSelect").value);
         showApp(auth.currentUser);
         renderNickDatosUI();
