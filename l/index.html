@@ -96,6 +96,22 @@
       return String(s ?? "").replace(/[&<>"']/g, (c) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     }
+    function ligaFingerprint(r) {
+      const pts = (Number(r.pts) || 0) + (Number(r.ajuste) || 0);
+      return [pts, r.pod1, r.pod2, r.pod3, r.pg, r.pe, r.pf, r.dif]
+        .map((v) => String(v ?? 0)).join("|");
+    }
+    /** Empatados en la tabla general comparten puesto (1, 2, 2, 4). */
+    function asignarPuestosLiga(ranking) {
+      const out = [];
+      for (let i = 0; i < ranking.length; i++) {
+        const puesto = (i === 0 || ligaFingerprint(ranking[i]) !== ligaFingerprint(ranking[i - 1]))
+          ? (i + 1)
+          : out[i - 1].pos;
+        out.push(Object.assign({}, ranking[i], { pos: puesto }));
+      }
+      return out;
+    }
 
     if (!id || !ready) {
       document.getElementById("loading").hidden = true;
@@ -131,7 +147,7 @@
         const d = snap.data();
         const card = document.getElementById("card");
         card.hidden = false;
-        const ranking = Array.isArray(d.ranking) ? d.ranking : [];
+        const ranking = asignarPuestosLiga(Array.isArray(d.ranking) ? d.ranking : []);
         const rows = ranking.map((r) => {
           const pos = r.pos || 0;
           const pts = r.ajuste ? `${r.pts} (${r.ajuste > 0 ? "+" : ""}${r.ajuste})` : String(r.pts ?? "");
